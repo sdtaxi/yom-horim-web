@@ -568,7 +568,8 @@ const demoS = {
   async del(k){ lsDel('phd:' + k); }
 };
 async function demoSeed(){
-  if (await demoS.get('e:' + DEMO_ID)) return;
+  if (await demoS.get('seeded')) return;
+  await demoS.put('seeded', 1);
   const salt = phRand(12);
   await demoS.put('t:' + phNameKey('רונית כהן'), { name:'רונית כהן', salt, pin: await phPinHash(salt, '1234'), created: Date.now(), events:[DEMO_ID], creds:[], fails:0, failUntil:0 });
   const st = phDefaultState();
@@ -981,7 +982,7 @@ function renderTeacher(){
         : '<td>' + esc(x.child) + '</td><td>' + esc(x.parent) + (x.phone ? '<div class="muted" dir="ltr" style="text-align:right">' + esc(x.phone) + '</div>' : '') + '</td><td class="typ">' + typeLabel(x.type, x.rmode) + '</td>';
       return '<tr class="row ' + cls + '" data-t="' + x.id + '"><td class="time">' + x.time + '</td>' + body + '<td class="noprint"><button class="dots" data-menu="' + x.id + '">⋯</button></td></tr>';
     }).join('') + '</tbody></table></div>' +
-    '<div class="foot noprint"><button class="btn ghost" id="tHome">ימי ההורים שלי</button> <button class="btn ghost" id="tLogout">יציאה</button> <button class="btn ghost" style="color:var(--bad)" id="tReset">איפוס יום ההורים</button></div>';
+    '<div class="foot noprint"><button class="btn ghost" id="tHome">ימי ההורים שלי</button> <button class="btn ghost" id="tLogout">יציאה</button> <button class="btn ghost" style="color:var(--bad)" id="tDel">🗑️ מחיקת יום ההורים</button> <button class="btn ghost" style="color:var(--bad)" id="tReset">איפוס יום ההורים</button></div>';
   app.innerHTML = h;
   bindDemo();
 
@@ -1009,6 +1010,7 @@ function renderTeacher(){
     createdSheet(r.extra.event);
   };
   tLogout.onclick = logout;
+  tDel.onclick = () => deleteEvent({ id: EVENT, className: phClassLabel(s), date: s.date, booked: V.slots.filter(x => x.booked).length + (V.extras||[]).length });
   tHome.onclick = () => { location.hash = ''; };
   tReset.onclick = async () => { if (await ask('למחוק את כל התורים והבקשות? (ההגדרות יישמרו)', 'כן, למחוק הכל', true)) act('reset', {}, 'יום ההורים אופס'); };
   const sc = document.getElementById('swapCancel'); if (sc) sc.onclick = () => { swapPick = null; render(); };
@@ -1228,7 +1230,7 @@ function renderHome(){
   if (!ME.events.length) h += '<p class="muted">עוד אין ימי הורים. לחץ על "פתיחת יום הורים חדש".</p>';
   h += ME.events.map(e => '<div class="evrow"><div class="evinfo"><b>' + (e.className ? 'כיתה ' + esc(e.className) : 'ללא כיתה') + '</b><div class="muted">' +
       (e.date ? esc(fmtDate(e.date)) : 'עוד לא נקבע תאריך') + ' · ' + e.booked + '/' + e.total + ' תורים</div></div>' +
-      '<div class="row-btns"><button class="btn sm" data-man="' + e.id + '">ניהול</button><button class="btn sec sm" data-link="' + e.id + '">קישור להורים</button></div></div>').join('');
+      '<div class="row-btns"><button class="btn sm" data-man="' + e.id + '">ניהול</button><button class="btn sec sm" data-link="' + e.id + '">קישור להורים</button><button class="btn sec sm" data-del="' + e.id + '" aria-label="מחיקה">🗑️</button></div></div>').join('');
   h += '</div><div class="card"><h2>🔒 אבטחה</h2>' +
     (BIO_OK ? '<div class="evrow"><div class="evinfo"><b>כניסה עם טביעת אצבע</b><div class="muted">' + (bioHere ? 'מופעלת במכשיר הזה' : 'כבויה') + '</div></div><button class="btn ' + (bioHere ? 'sec' : '') + ' sm" id="hBio">' + (bioHere ? 'כבה' : 'הפעל') + '</button></div>'
       : '<p class="muted">כניסה עם טביעת אצבע זמינה באתר עצמו, בטלפון שתומך בזה.</p>') +
@@ -1238,6 +1240,7 @@ function renderHome(){
   if (DEMO) bindDemoHome();
   app.querySelectorAll('[data-man]').forEach(b => b.onclick = () => { tTab = 'manage'; location.hash = b.dataset.man + '-manage'; });
   app.querySelectorAll('[data-link]').forEach(b => b.onclick = () => createdSheet(b.dataset.link, true));
+  app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => deleteEvent(ME.events.find(e => e.id === b.dataset.del)));
   hOut.onclick = logout;
   const hb = document.getElementById('hBio'); if (hb) hb.onclick = () => bioHere ? bioDisable() : bioEnable();
   hNew.onclick = () => {
@@ -1250,7 +1253,7 @@ function renderHome(){
       if (last){ const r0 = await api('get', { event:last.id }); if (r0.ok) { copy = Object.assign({}, r0.view.settings); delete copy.date; } }
       const r = await api('createEvent', { className:nC.value.trim(), classNum:nN.value.trim(), copy });
       if (!r.ok) return toast(r.error, true);
-      closeSheet(); createdSheet(r.extra.event);
+      closeSheet(); renderHome(); createdSheet(r.extra.event);
     };
   };
   hPin.onclick = () => {
@@ -1264,6 +1267,16 @@ function renderHome(){
       closeSheet(); toast('הקוד הוחלף');
     };
   };
+}
+async function deleteEvent(e){
+  if (!e) return;
+  const name = (e.className ? 'כיתה ' + e.className : 'ללא כיתה') + (e.date ? ', ' + fmtDate(e.date) : '');
+  if (!await ask('למחוק את יום ההורים "' + name + '"?' + (e.booked ? ' יש בו ' + e.booked + ' תורים קבועים.' : '') + ' המחיקה סופית, והקישור שנשלח להורים יפסיק לעבוד.', 'כן, למחוק', true)) return;
+  if (e.booked && !await ask('בטוח? אולי כדאי קודם לשמור גיבוי לאקסל (מתוך מסך הניהול). למחוק בכל זאת?', 'מחק סופית', true)) return;
+  const r = await api('deleteEvent', { event: e.id });
+  if (!r.ok) return toast(r.error, true);
+  toast('יום ההורים נמחק');
+  if (EVENT){ location.hash = ''; } else renderHome();
 }
 function demoBarHome(){ return '<div class="card demo"><b>מצב הדגמה</b> – הכול נשמר רק במכשיר הזה. כדי לראות מה ההורים רואים, לחץ "קישור להורים" ואז "פתח את דף ההורים".<div class="row-btns" style="margin-top:8px"><button class="btn sec sm" id="demoPar">פתח דף הורים לדוגמה</button><button class="btn sec sm" id="demoReset2">איפוס הדגמה</button></div></div>'; }
 function bindDemoHome(){ demoPar.onclick = () => { location.hash = (ME.events[0] && ME.events[0].id) || DEMO_ID; }; demoReset2.onclick = async () => { try { Object.keys(localStorage).filter(k => k.startsWith('phd:')).forEach(k => localStorage.removeItem(k)); } catch(e){} setSession(''); ME = null; load(); toast('ההדגמה אופסה'); }; }
