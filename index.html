@@ -78,6 +78,10 @@ h2{font-size:17px;margin:0 0 8px}
 .evrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .evrow:first-of-type{border-top:0}
 .evinfo{flex:1 1 160px}
+.radios.col{flex-direction:column}
+.radios.col label{text-align:right}
+.sub{border-right:3px solid var(--pri2);padding-right:10px;margin:4px 0 8px}
+td.dcol,th.dcol{width:42px;padding:4px;text-align:center}
 details summary{cursor:pointer;font-weight:700;font-size:17px}
 .actions td:last-child{width:40px;text-align:center}
 .dots{background:var(--pri2);color:var(--pri);border:0;border-radius:8px;width:34px;height:30px;font-size:18px;cursor:pointer}
@@ -100,8 +104,8 @@ const SUPPORT_TEXT = '';
 </script>
 <script>
 // ===== לוגיקה משותפת (זהה בדפדפן וב-Apps Script) =====
-const PH_TEACHER_ACTIONS = ['login','saveSettings','clear','edit','swap','block','execute','reset','setOpen'];
-const PH_BOOK_FIELDS = ['child','parent','phone','type','token','waOk'];
+const PH_TEACHER_ACTIONS = ['login','saveSettings','clear','edit','swap','block','execute','reset','setOpen','remoteSet','extraAdd','extraEdit','extraDel'];
+const PH_BOOK_FIELDS = ['child','parent','phone','type','token','waOk','rmode','rlink'];
 
 function phUid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
 function phToMin(t){ const p = String(t||'0:0').split(':'); return (+p[0])*60 + (+p[1]||0); }
@@ -113,7 +117,7 @@ function phTimes(s){
 }
 function phDefaultState(){
   const st = { settings:{ date:'', className:'', classNum:'', location:'', teacher:'', start:'16:00', end:'19:00', duration:10, gap:0,
-    allowFrontal:true, allowPhone:true, open:true }, slots:[], requests:[], rev:0 };
+    allowFrontal:true, allowPhone:true, remoteMode:'phone', remoteLink:'', open:true }, slots:[], requests:[], extras:[], rev:0 };
   st.slots = phTimes(st.settings).map(t => ({ id: phUid(), time: t }));
   return st;
 }
@@ -144,6 +148,7 @@ function phHandle(st, action, p, isTeacher){
       if (!S.open) return err('ההרשמה סגורה כרגע');
       if (!p.token) return err('שגיאת זיהוי מכשיר');
       if (st.slots.some(x => x.token === p.token)) return err('כבר קבעת תור. לשינוי פנה למורה או בקש החלפה');
+      if ((st.extras||[]).some(x => x.token === p.token)) return err('כבר נקבעה לך פגישה ביום אחר. לשינוי פנה למורה');
       const x = slot(p.slotId);
       if (!x) return err('השעה לא נמצאה');
       if (x.blocked) return err('השעה הזאת חסומה');
@@ -199,8 +204,10 @@ function phHandle(st, action, p, isTeacher){
         date: phClean(n.date,10), className: phClean(n.className,30), classNum: phClean(n.classNum,20), location: phClean(n.location,80),
         teacher: S.teacher, start: phClean(n.start,5) || S.start, end: phClean(n.end,5) || S.end,
         duration: Math.max(5, Math.min(120, +n.duration || 10)), gap: Math.max(0, Math.min(60, +n.gap || 0)),
-        allowFrontal: !!n.allowFrontal, allowPhone: !!n.allowPhone
+        allowFrontal: !!n.allowFrontal, allowPhone: !!n.allowPhone,
+        remoteMode: phMode(n.remoteMode), remoteLink: phLink(n.remoteLink)
       });
+      if (next.remoteMode === 'link' && !next.remoteLink) return err('הדבק קישור לפגישת וידאו (Zoom / Meet), או בחר אפשרות אחרת');
       if (!next.allowFrontal && !next.allowPhone) next.allowFrontal = true;
       if (phToMin(next.end) <= phToMin(next.start)) return err('שעת הסיום חייבת להיות אחרי שעת ההתחלה');
       const times = phTimes(next);
@@ -249,9 +256,49 @@ function phHandle(st, action, p, isTeacher){
       phCancelTouching(st, [a.id, b.id], r.id);
       return { ok:true, changed:true };
     }
+    case 'remoteSet': {
+      const x = p.extraId ? (st.extras||[]).find(e => e.id === p.extraId) : slot(p.slotId);
+      if (!x) return err('לא נמצא');
+      const m = p.rmode ? phMode(p.rmode) : '';
+      const l = phLink(p.rlink);
+      if (m === 'link' && !l && !S.remoteLink) return err('הדבק קישור שמתחיל ב-https://');
+      if (m) x.rmode = m; else delete x.rmode;
+      if (l) x.rlink = l; else delete x.rlink;
+      return { ok:true, changed:true };
+    }
+    case 'extraAdd': case 'extraEdit': {
+      if (!st.extras) st.extras = [];
+      const date = phClean(p.date, 10), time = phClean(p.time, 5);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return err('בחר תאריך');
+      if (!/^\d{2}:\d{2}$/.test(time)) return err('בחר שעה');
+      let e;
+      if (action === 'extraEdit'){ e = st.extras.find(q => q.id === p.extraId); if (!e) return err('לא נמצא'); }
+      else {
+        e = { id: phUid(), created: Date.now() };
+        const src = p.fromSlot ? slot(p.fromSlot) : null;
+        if (p.fromSlot && (!src || !phIsBooked(src))) return err('הפגישה המקורית לא נמצאה');
+        if (src) PH_BOOK_FIELDS.forEach(f => { if (src[f] !== undefined) e[f] = src[f]; });
+        if (src && p.freeSlot){ phEmpty(src); phCancelTouching(st, [src.id]); }
+        st.extras.push(e);
+      }
+      e.date = date; e.time = time;
+      ['child','parent'].forEach(f => { if (p[f] !== undefined) e[f] = phClean(p[f]); });
+      if (p.phone !== undefined) e.phone = phClean(p.phone, 20);
+      if (p.type) e.type = p.type === 'phone' ? 'phone' : 'frontal';
+      if (!e.type) e.type = 'frontal';
+      if (p.rmode !== undefined){ const m = phMode(p.rmode); if (p.rmode) e.rmode = m; else delete e.rmode; }
+      if (p.rlink !== undefined){ const l = phLink(p.rlink); if (l) e.rlink = l; else delete e.rlink; }
+      if (p.note !== undefined) e.note = phClean(p.note, 120);
+      if (!e.child && !e.parent) return err('מלא שם ילד או שם הורה');
+      return { ok:true, changed:true };
+    }
+    case 'extraDel': {
+      st.extras = (st.extras||[]).filter(e => e.id !== p.extraId);
+      return { ok:true, changed:true };
+    }
     case 'reset': {
       st.slots.forEach(x => { phEmpty(x); delete x.blocked; });
-      st.requests = []; S.open = true;
+      st.requests = []; st.extras = []; S.open = true;
       return { ok:true, changed:true };
     }
   }
@@ -265,8 +312,18 @@ function phView(st, token, isTeacher){
       blocked:!!x.blocked, booked: phIsBooked(x), mine: !!token && x.token===token, inApp: !!x.token };
     if (isTeacher) { o.phone = x.phone||''; o.waOk = !!x.waOk; }
     else if (x.waOk && x.phone && !o.mine) o.wa = x.phone;
+    if (x.type === 'phone'){
+      o.rmode = x.rmode || st.settings.remoteMode || 'phone'; o.rown = !!x.rmode;
+      if (o.rmode === 'link' && (isTeacher || o.mine)) o.rlink = x.rlink || st.settings.remoteLink || '';
+    }
     return o;
   });
+  const extras = (st.extras||[]).filter(e => isTeacher || (token && e.token === token)).map(e => {
+    const o = { id:e.id, date:e.date, time:e.time, child:e.child||'', parent:e.parent||'', type:e.type||'frontal', note:e.note||'', mine: !!token && e.token === token };
+    if (isTeacher) o.phone = e.phone || '';
+    if (o.type === 'phone'){ o.rmode = e.rmode || st.settings.remoteMode || 'phone'; o.rown = !!e.rmode; if (o.rmode === 'link') o.rlink = e.rlink || st.settings.remoteLink || ''; }
+    return o;
+  }).sort((a,b) => (a.date + a.time).localeCompare(b.date + b.time));
   let reqs = st.requests.filter(r => r.status !== 'cancelled' || (!isTeacher && r.fromToken===token));
   if (!isTeacher) reqs = reqs.filter(r => r.fromToken===token || r.toToken===token);
   reqs = reqs.slice().sort((a,b) => b.created - a.created).slice(0, isTeacher ? 30 : 8).map(r => ({
@@ -274,7 +331,8 @@ function phView(st, token, isTeacher){
     fromTime:r.fromTime, toTime:r.toTime, fromParent:r.fromParent, fromChild:r.fromChild, toParent:r.toParent, toChild:r.toChild,
     role: isTeacher ? '' : (r.fromToken===token ? 'out' : 'in')
   }));
-  return { settings: st.settings, slots, requests: reqs, rev: st.rev, teacher: !!isTeacher };
+  const settings = Object.assign({}, st.settings); if (!isTeacher) delete settings.remoteLink;
+  return { settings, slots, requests: reqs, extras, rev: st.rev, teacher: !!isTeacher };
 }
 
 function phClassLabel(s){ return [s.className, s.classNum].filter(Boolean).join(''); }
@@ -290,6 +348,9 @@ function phNewEventState(p){
   }
   return st;
 }
+
+function phMode(m){ return ['phone','wa','link'].indexOf(m) >= 0 ? m : 'phone'; }
+function phLink(l){ l = String(l||'').trim().slice(0, 300); return /^https:\/\/[^\s<>"']+$/.test(l) ? l : ''; }
 
 
 // ===== שכבת השרת: חשבונות מורים, כניסה, טביעת אצבע, ימי הורים =====
@@ -540,7 +601,15 @@ async function api(action, p = {}){
 
 // ---------- עזרים ----------
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const typeLabel = t => t==='phone' ? '📞 טלפונית' : (t==='frontal' ? '🏫 פרונטלית' : '');
+const RMODE = { phone:'📞 טלפונית', wa:'🎥 וידאו בוואטסאפ', link:'🎥 וידאו (קישור)' };
+const typeLabel = (t, m) => t==='phone' ? RMODE[m || (V && V.settings.remoteMode) || 'phone'] : (t==='frontal' ? '🏫 פרונטלית' : '');
+function remoteText(m, link){
+  m = m || (V && V.settings.remoteMode) || 'phone';
+  if (m === 'wa') return 'פגישת וידאו בוואטסאפ – המורה יתקשר אליך בשיחת וידאו';
+  if (m === 'link') return 'פגישת וידאו' + (link ? ' בקישור: ' + link : '');
+  return 'פגישה טלפונית – המורה יתקשר אליך';
+}
+function joinBtn(x){ return (x.type === 'phone' && x.rmode === 'link' && /^https:\/\//.test(x.rlink||'')) ? '<a class="btn" style="display:inline-block;text-decoration:none;margin-top:8px" href="' + esc(x.rlink) + '" target="_blank" rel="noopener">🎥 הצטרף לפגישת הווידאו</a>' : ''; }
 function fmtDate(d){
   if (!d) return '';
   const x = new Date(d + 'T12:00:00');
@@ -650,25 +719,35 @@ function parentTableHTML(preview){
   let note = '';
   if (preview) note = !s.open ? '<div class="card" style="background:var(--bad2)">🔒 ההרשמה סגורה כרגע. לשינויים פנה למורה.</div>' : '<div class="card muted">לחץ על שורה פנויה כדי לקבוע את התור שלך. אחרי הקביעה רק המורה יכול לשנות.</div>';
   else if (!s.open) note = '<div class="card" style="background:var(--bad2)">🔒 ההרשמה סגורה כרגע. לשינויים פנה למורה.</div>';
-  else if (mine) note = '<div class="card" style="background:var(--ok2)">✅ התור שלך נקבע לשעה <b>' + esc(mine.time) + '</b> (' + typeLabel(mine.type) + '). כדי לעבור לשעה תפוסה – לחץ עליה ובקש החלפה מההורה.</div>';
+  else if (mine) note = '<div class="card" style="background:var(--ok2)">✅ התור שלך נקבע לשעה <b>' + esc(mine.time) + '</b> (' + typeLabel(mine.type, mine.rmode) + '). רוצה שעה אחרת שכבר תפוסה? לחץ על <b>⋯</b> ליד השעה ובקש החלפה מההורה.' + (mine.type === 'phone' ? '<div class="muted" style="margin-top:4px">' + esc(remoteText(mine.rmode)) .replace(/ בקישור:.*/, '') + '</div>' + joinBtn(mine) : '') + '</div>';
   else note = '<div class="card muted">לחץ על שורה פנויה כדי לקבוע את התור שלך. אחרי הקביעה רק המורה יכול לשנות.</div>';
+  const canSwap = !preview && !!mine;
+  const dots = x => canSwap ? '<td class="dcol">' + (x.booked && !x.mine && !x.blocked ? '<button class="dots" data-pm="' + x.id + '" aria-label="בקשת החלפה">⋯</button>' : '') + '</td>' : '';
   const rows = V.slots.map(x => {
     const cls = 'row' + (x.mine ? ' mine' : '') + (x.blocked ? ' blocked' : '');
-    if (x.blocked) return '<tr class="' + cls + '"><td class="time">' + x.time + '</td><td colspan="3">הפסקה / לא זמין</td></tr>';
-    if (!x.booked) return '<tr class="' + cls + '"' + (preview ? '' : ' data-slot="' + x.id + '"') + '><td class="time">' + x.time + '</td><td class="free" colspan="3">' + (s.open && !mine ? '＋ פנוי – לחץ לקביעה' : 'פנוי') + '</td></tr>';
-    return '<tr class="' + cls + '"' + (preview ? '' : ' data-slot="' + x.id + '"') + '><td class="time">' + x.time + '</td><td>' + esc(x.child) + (x.mine ? ' <span class="badge">שלי</span>' : '') + '</td><td>' + esc(x.parent) + '</td><td class="typ">' + typeLabel(x.type) + '</td></tr>';
+    if (x.blocked) return '<tr class="' + cls + '"><td class="time">' + x.time + '</td><td colspan="3">הפסקה / לא זמין</td>' + dots(x) + '</tr>';
+    if (!x.booked) return '<tr class="' + cls + '"' + (preview ? '' : ' data-slot="' + x.id + '"') + '><td class="time">' + x.time + '</td><td class="free" colspan="3">' + (s.open && !mine ? '＋ פנוי – לחץ לקביעה' : 'פנוי') + '</td>' + dots(x) + '</tr>';
+    return '<tr class="' + cls + '"' + (preview ? '' : ' data-slot="' + x.id + '"') + '><td class="time">' + x.time + '</td><td>' + esc(x.child) + (x.mine ? ' <span class="badge">שלי</span>' : '') + '</td><td>' + esc(x.parent) + '</td><td class="typ">' + typeLabel(x.type, x.rmode) + '</td>' + dots(x) + '</tr>';
   }).join('');
-  return note + '<div class="card" style="padding:0;overflow:hidden"><table><thead><tr><th>שעה</th><th>שם הילד</th><th>שם ההורה</th><th>סוג פגישה</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  return note + '<div class="card" style="padding:0;overflow:hidden"><table><thead><tr><th>שעה</th><th>שם הילד</th><th>שם ההורה</th><th>סוג פגישה</th>' + (canSwap ? '<th class="dcol"></th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
 
+function parentExtrasHTML(){
+  const ex = (V.extras || []).filter(e => e.mine);
+  if (!ex.length) return '';
+  return ex.map(e => '<div class="card" style="background:var(--ok2)">📅 <b>נקבעה לך פגישה' + (e.child ? ' (' + esc(e.child) + ')' : '') + ':</b><div style="font-size:18px;margin-top:4px"><b>' + esc(fmtDate(e.date)) + ' בשעה ' + esc(e.time) + '</b></div>' +
+    '<div class="muted">' + (e.type === 'phone' ? esc(remoteText(e.rmode).replace(/ בקישור:.*/, '')) : '🏫 פרונטלית' + (V.settings.location ? ' – ' + esc(V.settings.location) : '')) + '</div>' +
+    (e.note ? '<div class="muted">' + esc(e.note) + '</div>' : '') + joinBtn(e) + '</div>').join('');
+}
 function renderParent(){
   const s = V.settings;
   let h = heroHTML() + demoBar();
   if (!V.slots.length || !s.date) h += '<div class="card">המורה עוד לא פתח את ההרשמה ליום ההורים.</div>';
-  else h += parentRequestsHTML() + parentTableHTML();
+  else h += parentExtrasHTML() + parentRequestsHTML() + parentTableHTML();
   app.innerHTML = h;
   bindDemo();
   app.querySelectorAll('tr[data-slot]').forEach(tr => tr.onclick = () => parentSlotTap(tr.dataset.slot));
+  app.querySelectorAll('[data-pm]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); parentSlotTap(bt.dataset.pm); });
   app.querySelectorAll('[data-acc]').forEach(b => b.onclick = async () => { if (await ask('לאשר את ההחלפה? אחרי האישור המורה יבצע אותה.', 'כן, מאשר')) act('respond', { reqId:b.dataset.acc, accept:true }, 'אישרת. המורה יבצע את ההחלפה'); });
   app.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => act('respond', { reqId:b.dataset.dec, accept:false }, 'הבקשה נדחתה'));
   app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => act('cancelReq', { reqId:b.dataset.cancel }, 'הבקשה בוטלה'));
@@ -687,11 +766,12 @@ function sendSwapWa(r){
 function parentSlotTap(id){
   const x = slotById(id), s = V.settings, mine = V.slots.find(q => q.mine);
   if (!x) return;
-  if (x.mine){ sheet('<h3>התור שלך – ' + x.time + '</h3><p>' + esc(x.child) + ' · ' + esc(x.parent) + ' · ' + typeLabel(x.type) + '</p><p class="muted">לא ניתן לשנות תור שנקבע. לשינוי – פנה למורה, או לחץ על שעה תפוסה אחרת ובקש החלפה מההורה.</p><button class="btn sec full" onclick="closeSheet()">סגור</button>'); return; }
+  if (x.mine){ sheet('<h3>התור שלך – ' + x.time + '</h3><p>' + esc(x.child) + ' · ' + esc(x.parent) + ' · ' + typeLabel(x.type, x.rmode) + '</p><p class="muted">לא ניתן לשנות תור שנקבע. לשינוי – פנה למורה, או לחץ על שעה תפוסה אחרת ובקש החלפה מההורה.</p><button class="btn sec full" onclick="closeSheet()">סגור</button>'); return; }
   if (!x.booked){
     if (!s.open) return toast('ההרשמה סגורה', true);
     if (mine) return toast('כבר יש לך תור ב-' + mine.time + '. לשינוי פנה למורה', true);
-    const types = [s.allowFrontal && ['frontal','🏫 פרונטלית בכיתה'], s.allowPhone && ['phone','📞 טלפונית']].filter(Boolean);
+    if ((V.extras||[]).some(e => e.mine)) return toast('כבר נקבעה לך פגישה ביום אחר. לשינוי פנה למורה', true);
+    const types = [s.allowFrontal && ['frontal','🏫 פרונטלית בכיתה'], s.allowPhone && ['phone', typeLabel('phone')]].filter(Boolean);
     const sh = sheet('<h3>קביעת תור לשעה ' + x.time + '</h3>' +
       '<label>שם הילד/ה</label><input id="fChild" autocomplete="off">' +
       '<label>שם ההורה</label><input id="fParent" autocomplete="name">' +
@@ -745,7 +825,11 @@ function settingsHTML(){
     '<label>הפסקה בין פגישות</label>' + chips('sGap', [0,5,10,15], s.gap||0, 'gap') +
     '<label>סוגי פגישה מותרים</label>' +
     '<label class="chk"><input type="checkbox" id="sF"' + (s.allowFrontal?' checked':'') + '> 🏫 פרונטלית</label>' +
-    '<label class="chk"><input type="checkbox" id="sP"' + (s.allowPhone?' checked':'') + '> 📞 טלפונית</label>' +
+    '<label class="chk"><input type="checkbox" id="sP"' + (s.allowPhone?' checked':'') + '> 📞 טלפונית / וידאו (מרחוק)</label>' +
+    '<div id="sRemote" class="sub"' + (s.allowPhone ? '' : ' style="display:none"') + '><label>איך מתקיימות פגישות מרחוק?</label><div class="radios col">' +
+      [['phone','📞 שיחת טלפון'],['wa','🎥 וידאו בוואטסאפ'],['link','🎥 קישור וידאו (Zoom / Meet)']].map(o => '<label><input type="radio" name="sRM" value="' + o[0] + '"' + ((s.remoteMode||'phone')===o[0]?' checked':'') + '><span>' + o[1] + '</span></label>').join('') + '</div>' +
+      '<div id="sRLw"' + ((s.remoteMode||'phone')==='link' ? '' : ' style="display:none"') + '><label>הקישור לחדר הווידאו שלך</label><input id="sRL" type="url" dir="ltr" placeholder="https://meet.google.com/..." value="' + esc(s.remoteLink||'') + '"><p class="muted">ההורה יראה את הקישור רק בפגישה שלו. מומלץ להפעיל "חדר המתנה" ב-Zoom / Meet.</p></div>' +
+      '<p class="muted">אפשר לשנות לכל פגישה בנפרד מהתפריט ⋯ שלה.</p></div>' +
     '<p class="muted" id="sPreview"></p>' +
     '<button class="btn full" id="sSave">שמור ועדכן שעות</button></details>';
 }
@@ -755,6 +839,8 @@ function previewCount(){
   el.textContent = t.length ? 'ייווצרו ' + t.length + ' תורים: ' + t[0] + ' עד ' + t[t.length-1] + '.' : 'בטווח הזה לא נכנסת אף פגישה.';
 }
 function bindSettings(){
+  sP.onchange = () => { sRemote.style.display = sP.checked ? '' : 'none'; };
+  document.querySelectorAll('input[name=sRM]').forEach(r => r.onchange = () => { sRLw.style.display = r.value === 'link' && r.checked ? '' : (document.querySelector('input[name=sRM]:checked').value === 'link' ? '' : 'none'); });
   pDate.onclick = () => calendarPicker(sDate.value, v => { sDate.value = v; pDate.querySelector('span').textContent = fmtDate(v); });
   pStart.onclick = () => timePicker('משעה', sStart.value, v => { sStart.value = v; pStart.textContent = v; previewCount(); });
   pEnd.onclick = () => timePicker('עד שעה', sEnd.value, v => { sEnd.value = v; pEnd.textContent = v; previewCount(); });
@@ -827,12 +913,12 @@ async function exportExcel(){
   try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); }
   catch(e){ return toast('לא הצלחתי לטעון את רכיב האקסל. בדוק חיבור לאינטרנט', true); }
   const s = V.settings;
-  const typeTxt = t => t==='phone' ? 'טלפונית' : (t==='frontal' ? 'פרונטלית' : '');
+  const typeTxt = (t, m) => typeLabel(t, m).replace(/^\S+\s/, '');
   const rows = [
     ['יום הורים'], ['תאריך', fmtDate(s.date)], ['כיתה', phClassLabel(s)], ['מקום המפגש', s.location], ['מורה', s.teacher], [],
     ['שעה','שם הילד','שם ההורה','סוג פגישה','טלפון','הערה']
   ];
-  V.slots.forEach(x => rows.push([x.time, x.child, x.parent, typeTxt(x.type), x.phone || '', x.blocked ? 'הפסקה' : (x.booked ? '' : 'פנוי')]));
+  V.slots.forEach(x => rows.push([x.time, x.child, x.parent, typeTxt(x.type, x.rmode), x.phone || '', x.blocked ? 'הפסקה' : (x.booked ? '' : 'פנוי')]));
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [{wch:8},{wch:18},{wch:18},{wch:12},{wch:14},{wch:10}];
   const st = { 'pending':'ממתין להורה', 'accepted':'שני ההורים אישרו', 'declined':'נדחה', 'done':'בוצע', 'cancelled':'בוטל' };
@@ -842,6 +928,12 @@ async function exportExcel(){
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'תורים');
   XLSX.utils.book_append_sheet(wb, ws2, 'בקשות החלפה');
+  if ((V.extras||[]).length){
+    const ex = [['תאריך','שעה','שם הילד','שם ההורה','סוג פגישה','טלפון','קישור','הערה']];
+    V.extras.forEach(e => ex.push([fmtDate(e.date), e.time, e.child, e.parent, typeTxt(e.type, e.rmode), e.phone||'', e.rlink||'', e.note||'']));
+    const ws3 = XLSX.utils.aoa_to_sheet(ex); ws3['!cols'] = [{wch:20},{wch:8},{wch:18},{wch:18},{wch:16},{wch:14},{wch:30},{wch:24}];
+    XLSX.utils.book_append_sheet(wb, ws3, 'פגישות בימים אחרים');
+  }
   wb.Workbook = { Views: [{ RTL: true }] };
   const out = XLSX.write(wb, { bookType:'xlsx', type:'array' });
   const name = 'יום הורים ' + (phClassLabel(s) || '') + ' ' + (s.date || '') + '.xlsx';
@@ -878,15 +970,15 @@ function renderTeacher(){
     '<div class="card noprint"><div class="row-btns" style="justify-content:space-between;align-items:center"><div><b>' + booked + '</b> נקבעו · <b>' + free + '</b> פנויים</div>' +
     '<span class="badge ' + (s.open ? 'ok' : 'bad') + '">' + (s.open ? 'הרשמה פתוחה' : 'הרשמה סגורה') + '</span></div>' +
     '<div class="row-btns" style="margin-top:10px"><button class="btn wa sm" id="tShare">שלח קישור להורים</button><button class="btn sec sm" id="tCopy">העתק קישור</button>' +
-    '<button class="btn sec sm" id="tOpen">' + (s.open ? 'סגור הרשמה' : 'פתח הרשמה') + '</button><button class="btn sec sm" id="tPrint">🖨️ הדפס</button><button class="btn sec sm" id="tXls">📊 גיבוי לאקסל</button><button class="btn sm" id="tNew">📅 יום הורים חדש</button></div></div>' +
-    teacherRequestsHTML();
+    '<button class="btn sec sm" id="tOpen">' + (s.open ? 'סגור הרשמה' : 'פתח הרשמה') + '</button><button class="btn sec sm" id="tPrint">🖨️ הדפס</button><button class="btn sec sm" id="tXls">📊 גיבוי לאקסל</button><button class="btn sm" id="tNew">📅 יום הורים חדש</button><button class="btn sec sm" id="tExtra">➕ פגישה ביום אחר</button></div></div>' +
+    teacherRequestsHTML() + teacherExtrasHTML();
   if (swapPick) h += '<div class="card noprint" style="background:var(--pri2)">בחר את השורה השנייה להחלפה עם <b>' + esc(slotById(swapPick).time) + '</b> <button class="btn ghost sm" id="swapCancel">ביטול</button></div>';
   h += '<div class="card actions" style="padding:0;overflow:hidden"><table><thead><tr><th>שעה</th><th>שם הילד</th><th>שם ההורה</th><th>סוג פגישה</th><th class="noprint"></th></tr></thead><tbody>' +
     V.slots.map(x => {
       const cls = (x.blocked ? 'blocked' : '') + (swapPick === x.id ? ' sel' : '');
       const body = x.blocked ? '<td colspan="3">חסום / הפסקה</td>'
         : !x.booked ? '<td colspan="3" class="muted">פנוי</td>'
-        : '<td>' + esc(x.child) + '</td><td>' + esc(x.parent) + (x.phone ? '<div class="muted" dir="ltr" style="text-align:right">' + esc(x.phone) + '</div>' : '') + '</td><td class="typ">' + typeLabel(x.type) + '</td>';
+        : '<td>' + esc(x.child) + '</td><td>' + esc(x.parent) + (x.phone ? '<div class="muted" dir="ltr" style="text-align:right">' + esc(x.phone) + '</div>' : '') + '</td><td class="typ">' + typeLabel(x.type, x.rmode) + '</td>';
       return '<tr class="row ' + cls + '" data-t="' + x.id + '"><td class="time">' + x.time + '</td>' + body + '<td class="noprint"><button class="dots" data-menu="' + x.id + '">⋯</button></td></tr>';
     }).join('') + '</tbody></table></div>' +
     '<div class="foot noprint"><button class="btn ghost" id="tHome">ימי ההורים שלי</button> <button class="btn ghost" id="tLogout">יציאה</button> <button class="btn ghost" style="color:var(--bad)" id="tReset">איפוס יום ההורים</button></div>';
@@ -904,6 +996,11 @@ function renderTeacher(){
   tOpen.onclick = () => act('setOpen', { open: !s.open }, s.open ? 'ההרשמה נסגרה' : 'ההרשמה נפתחה');
   tPrint.onclick = doPrint;
   tXls.onclick = exportExcel;
+  tExtra.onclick = () => extraSheet(null, null);
+  app.querySelectorAll('[data-xe]').forEach(b => b.onclick = () => extraSheet(V.extras.find(e => e.id === b.dataset.xe), null));
+  app.querySelectorAll('[data-xr]').forEach(b => b.onclick = () => { const e = V.extras.find(q => q.id === b.dataset.xr); remoteSheet({ extraId:e.id }, e); });
+  app.querySelectorAll('[data-xw]').forEach(b => b.onclick = () => { const e = V.extras.find(q => q.id === b.dataset.xw); openUrl(waLink(e.phone, meetMsg(e, e.date, 'נקבעה לך פגישה'))); });
+  app.querySelectorAll('[data-xd]').forEach(b => b.onclick = async () => { if (await ask('למחוק את הפגישה הזאת?', 'מחק', true)) act('extraDel', { extraId:b.dataset.xd }, 'הפגישה נמחקה'); });
   tNew.onclick = async () => {
     if (!await ask('לפתוח יום הורים חדש? ייווצר קישור חדש להורים. הכיתה, המקום והשעות יועתקו, והתאריך והטבלה יתחילו ריקים. יום ההורים הנוכחי יישאר ברשימה שלך.', 'כן, פתח חדש')) return;
     const c = Object.assign({}, s); delete c.date;
@@ -925,20 +1022,83 @@ function renderTeacher(){
 
 async function saveSettings(force){
   const p = { settings: { date:sDate.value, className:sClass.value, location:sLoc.value,
-    classNum:sClassNum.value, start:sStart.value, end:sEnd.value, duration:sDur.value, gap:sGap.value, allowFrontal:sF.checked, allowPhone:sP.checked }, force };
+    classNum:sClassNum.value, start:sStart.value, end:sEnd.value, duration:sDur.value, gap:sGap.value, allowFrontal:sF.checked, allowPhone:sP.checked, remoteMode:(document.querySelector('input[name=sRM]:checked')||{}).value || 'phone', remoteLink:(document.getElementById('sRL')||{}).value || '' }, force };
   busy = true; const r = await api('saveSettings', p); busy = false;
   if (!r.ok && r.needForce){ if (await ask(r.error + '. להמשיך? התורים האלה יימחקו.', 'המשך', true)) return saveSettings(true); return; }
   if (!r.ok) return toast(r.error, true);
   toast('ההגדרות נשמרו'); render();
 }
 
+function meetMsg(x, date, intro){
+  const s = V.settings;
+  const where = x.type === 'phone' ? remoteText(x.rmode, x.rlink).replace('המורה יתקשר', 'אתקשר') : '🏫 פגישה פרונטלית' + (s.location ? ' ב' + s.location : '');
+  return 'שלום ' + (x.parent || '') + ', ' + intro + (x.child ? ' (' + x.child + ')' : '') + (date ? ' ב' + fmtDate(date) : '') + ' בשעה ' + x.time + '.\n' + where + '.' + (s.teacher ? '\n' + s.teacher : '');
+}
+function teacherExtrasHTML(){
+  const ex = V.extras || [];
+  if (!ex.length) return '';
+  return '<div class="card"><h2>📅 פגישות בימים אחרים</h2>' + ex.map(e =>
+    '<div class="evrow"><div class="evinfo"><b>' + esc(fmtDate(e.date)) + ' · ' + esc(e.time) + '</b><div>' + esc(e.child) + (e.parent ? ' · ' + esc(e.parent) : '') + '</div><div class="muted">' + typeLabel(e.type, e.rmode) + (e.note ? ' · ' + esc(e.note) : '') + '</div>' +
+    (e.rmode === 'link' && e.type === 'phone' && e.rlink ? '<a class="muted" dir="ltr" href="' + esc(e.rlink) + '" target="_blank" rel="noopener" style="word-break:break-all">' + esc(e.rlink) + '</a>' : '') + '</div>' +
+    '<div class="row-btns noprint"><button class="btn sec sm" data-xe="' + e.id + '">✏️</button>' + (e.type === 'phone' ? '<button class="btn sec sm" data-xr="' + e.id + '">🎥</button>' : '') +
+    (e.phone ? '<button class="btn wa sm" data-xw="' + e.id + '">💬</button>' : '') + '<button class="btn sec sm" data-xd="' + e.id + '">🗑️</button></div></div>').join('') + '</div>';
+}
+// אופן פגישה מרחוק לפגישה אחת
+function remoteSheet(target, x){
+  const s = V.settings, cur = x.rown ? x.rmode : '';
+  const sh = sheet('<h3>🎥 אופן הפגישה' + (x.child ? ' – ' + esc(x.child) : '') + '</h3><div class="radios col">' +
+    [['', 'כמו בהגדרות (' + RMODE[s.remoteMode || 'phone'] + ')'], ['phone','📞 שיחת טלפון'], ['wa','🎥 וידאו בוואטסאפ'], ['link','🎥 קישור וידאו (Zoom / Meet)']].map(o =>
+      '<label><input type="radio" name="rmM" value="' + o[0] + '"' + (cur === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>').join('') + '</div>' +
+    '<div id="rmLw"' + (cur === 'link' ? '' : ' style="display:none"') + '><label>קישור לפגישה הזאת (ריק = הקישור מההגדרות)</label><input id="rmL" type="url" dir="ltr" placeholder="https://..." value="' + esc(x.rown && x.rmode === 'link' ? (x.rlink || '') : '') + '"></div>' +
+    '<div class="row-btns" style="margin-top:12px"><button class="btn" id="rmOk" style="flex:1">שמור</button><button class="btn sec" onclick="closeSheet()">ביטול</button></div>');
+  sh.querySelectorAll('input[name=rmM]').forEach(r => r.onchange = () => { rmLw.style.display = sh.querySelector('input[name=rmM]:checked').value === 'link' ? '' : 'none'; });
+  sh.querySelector('#rmOk').onclick = () => {
+    const m = (sh.querySelector('input[name=rmM]:checked') || {}).value || '';
+    const p = Object.assign({ rmode:m, rlink: m === 'link' ? rmL.value.trim() : '' }, target);
+    if (m === 'link' && p.rlink && !/^https:\/\//.test(p.rlink)) return toast('הקישור צריך להתחיל ב-https://', true);
+    closeSheet(); act('remoteSet', p, 'נשמר');
+  };
+}
+// פגישה ביום אחר: חדשה / עריכה / העברה מתור קיים
+function extraSheet(e, fromSlot){
+  const src = e || fromSlot || {};
+  let date = e ? e.date : '', time = e ? e.time : (fromSlot ? fromSlot.time : '16:00');
+  const fixed = !!fromSlot;
+  const sh = sheet('<h3>' + (e ? 'עריכת פגישה' : fixed ? '📅 העברת הפגישה של ' + esc(fromSlot.child) : '➕ פגישה ביום אחר') + '</h3>' +
+    '<div class="grid2"><div><label>תאריך</label><button type="button" class="pick" id="xD">📅 <span>' + (date ? esc(fmtDate(date)) : 'בחר') + '</span></button></div>' +
+    '<div><label>שעה</label><button type="button" class="pick time" id="xT">' + esc(time) + '</button></div></div>' +
+    (fixed ? '' : '<label>שם הילד/ה</label><input id="xC" value="' + esc(src.child||'') + '"><label>שם ההורה</label><input id="xP" value="' + esc(src.parent||'') + '"><label>טלפון</label><input id="xPh" type="tel" value="' + esc(src.phone||'') + '">') +
+    '<label>סוג פגישה</label><select id="xY"><option value="frontal">🏫 פרונטלית</option><option value="phone"' + (src.type === 'phone' ? ' selected' : '') + '>📞 טלפונית / וידאו</option></select>' +
+    '<label>הערה (רשות)</label><input id="xN" value="' + esc(e ? e.note : '') + '" placeholder="למשל: בחדר המורים">' +
+    (fixed ? '<label class="chk"><input type="checkbox" id="xF" checked> לפנות את השעה המקורית (' + esc(fromSlot.time) + ') ביום ההורים</label>' : '') +
+    '<p class="muted">אופן הפגישה מרחוק (טלפון / וואטסאפ / קישור) נקבע לפי ההגדרות, ואפשר לשנות אחרי השמירה בכפתור 🎥.</p>' +
+    '<div class="row-btns" style="margin-top:8px"><button class="btn" id="xOk" style="flex:1">שמור</button><button class="btn sec" onclick="closeSheet()">ביטול</button></div>');
+  sh.querySelector('#xD').onclick = () => { const keep = sh.parentNode; calendarPicker(date, v => { date = v; document.body.appendChild(keep); keep.querySelector('#xD span').textContent = fmtDate(v); }); };
+  sh.querySelector('#xT').onclick = () => { const keep = sh.parentNode; timePicker('שעה', time, v => { time = v; document.body.appendChild(keep); keep.querySelector('#xT').textContent = v; }); };
+  sh.querySelector('#xOk').onclick = async () => {
+    if (!date) return toast('בחר תאריך', true);
+    const p = { date, time, type: sh.querySelector('#xY').value, note: sh.querySelector('#xN').value };
+    if (!fixed){ p.child = sh.querySelector('#xC').value; p.parent = sh.querySelector('#xP').value; p.phone = sh.querySelector('#xPh').value; }
+    if (e) p.extraId = e.id;
+    if (fixed){ p.fromSlot = fromSlot.id; p.freeSlot = sh.querySelector('#xF').checked; }
+    closeSheet();
+    const r = await act(e ? 'extraEdit' : 'extraAdd', p, 'הפגישה נשמרה');
+    if (r && r.ok && !e){
+      const ne = V.extras.slice().sort((a,b) => 0).find(q => q.date === date && q.time === time);
+      if (ne && ne.phone){ const s2 = sheet('<h3>הפגישה נשמרה ✓</h3><p>לשלוח להורה הודעה בוואטסאפ עם המועד החדש?</p><div class="row-btns"><button class="btn wa" id="xw" style="flex:1">שלח בוואטסאפ</button><button class="btn sec" onclick="closeSheet()">לא עכשיו</button></div>'); s2.querySelector('#xw').onclick = () => { closeSheet(); openUrl(waLink(ne.phone, meetMsg(ne, ne.date, 'נקבעה לך פגישה'))); }; }
+    }
+  };
+}
+
 function teacherMenu(id){
   const x = slotById(id), s = V.settings; if (!x) return;
   let h = '<h3>' + x.time + (x.booked ? ' – ' + esc(x.child) : '') + '</h3>';
-  if (x.booked) h += '<p class="muted">' + esc(x.parent) + (x.phone ? ' · <span dir="ltr">' + esc(x.phone) + '</span>' : '') + ' · ' + typeLabel(x.type) + '</p>';
+  if (x.booked) h += '<p class="muted">' + esc(x.parent) + (x.phone ? ' · <span dir="ltr">' + esc(x.phone) + '</span>' : '') + ' · ' + typeLabel(x.type, x.rmode) + '</p>';
   h += '<div style="display:grid;gap:8px;margin-top:10px">' +
     '<button class="btn sec" data-a="edit">✏️ ' + (x.booked ? 'עריכת פרטים' : 'רישום הורה ידני') + '</button>' +
     '<button class="btn sec" data-a="swap">🔁 החלף מקום עם שורה אחרת</button>' +
+    (x.booked ? '<button class="btn sec" data-a="move">📅 העבר ליום / שעה אחרים</button>' : '') +
+    (x.booked && x.type === 'phone' ? '<button class="btn sec" data-a="remote">🎥 אופן הפגישה: ' + esc(RMODE[x.rmode] || '') + '</button>' : '') +
     (x.booked && x.phone ? '<button class="btn wa" data-a="remind">💬 תזכורת בוואטסאפ</button><a class="btn sec" style="text-align:center;text-decoration:none" href="tel:' + esc(x.phone.replace(/[^\d+]/g,'')) + '">📞 התקשר</a>' : '') +
     (!x.booked ? '<button class="btn sec" data-a="block">' + (x.blocked ? '🔓 בטל חסימה' : '⛔ חסום שעה (הפסקה)') + '</button>' : '') +
     (x.booked ? '<button class="btn bad" data-a="clear">🗑️ פנה את השעה</button>' : '') +
@@ -946,17 +1106,17 @@ function teacherMenu(id){
   const sh = sheet(h);
   sh.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
     const a = b.dataset.a;
+    if (a === 'move'){ closeSheet(); extraSheet(null, x); }
+    if (a === 'remote'){ closeSheet(); remoteSheet({ slotId:id }, x); }
     if (a === 'swap'){ closeSheet(); swapPick = id; render(); toast('עכשיו לחץ על השורה השנייה'); }
     if (a === 'block'){ closeSheet(); act('block', { slotId:id }); }
     if (a === 'clear'){ closeSheet(); if (await ask('לפנות את השעה ' + x.time + '?', 'כן, לפנות', true)) act('clear', { slotId:id }, 'השעה פונתה'); }
     if (a === 'remind'){
-      const msg = 'שלום ' + x.parent + ', תזכורת: נקבעה לך פגישה ביום ההורים' + (s.date ? ' ב' + fmtDate(s.date) : '') + ' בשעה ' + x.time +
-        (x.type === 'phone' ? ' (פגישה טלפונית – אתקשר אליך).' : (s.location ? ' ב' + s.location + '.' : '.')) + (s.teacher ? '\n' + s.teacher : '');
-      openUrl(waLink(x.phone, msg));
+      openUrl(waLink(x.phone, meetMsg(x, s.date, 'תזכורת: נקבעה לך פגישה ביום ההורים')));
     }
     if (a === 'edit'){
       const e = sheet('<h3>' + x.time + '</h3><label>שם הילד/ה</label><input id="eC" value="' + esc(x.child) + '"><label>שם ההורה</label><input id="eP" value="' + esc(x.parent) + '">' +
-        '<label>טלפון</label><input id="eT" type="tel" value="' + esc(x.phone||'') + '"><label>סוג פגישה</label><select id="eY"><option value="frontal">🏫 פרונטלית</option><option value="phone"' + (x.type==='phone'?' selected':'') + '>📞 טלפונית</option></select>' +
+        '<label>טלפון</label><input id="eT" type="tel" value="' + esc(x.phone||'') + '"><label>סוג פגישה</label><select id="eY"><option value="frontal">🏫 פרונטלית</option><option value="phone"' + (x.type==='phone'?' selected':'') + '>📞 טלפונית / וידאו</option></select>' +
         '<div class="row-btns" style="margin-top:12px"><button class="btn" id="eS" style="flex:1">שמור</button><button class="btn sec" onclick="closeSheet()">ביטול</button></div>');
       e.querySelector('#eS').onclick = () => { const p = { slotId:id, child:eC.value, parent:eP.value, phone:eT.value, type:eY.value }; closeSheet(); act('edit', p, 'נשמר'); };
     }
