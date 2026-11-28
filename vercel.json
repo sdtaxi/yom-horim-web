@@ -1,0 +1,19 @@
+{
+  "rewrites": [
+    {
+      "source": "/api",
+      "destination": "https://yom-horim.shaidaniels-123.workers.dev/api"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ]
+}

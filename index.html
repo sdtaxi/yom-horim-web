@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>יום הורים – זימון פגישות</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1f2a37;--mute:#6b7280;--line:#e5e0d5;--pri:#1d4e89;--pri2:#e8eef7;--ok:#1f7a4d;--ok2:#e6f4ec;--warn:#9a5b00;--warn2:#fdf3e1;--bad:#b42318;--bad2:#fdecea;--mine:#fff6d6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
+.wrap{max-width:720px;margin:0 auto;padding:14px 12px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.hero{background:var(--pri);color:#fff;border:0}
+.hero h1{margin:0 0 4px;font-size:22px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;opacity:.95}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--pri2);color:var(--pri);font-weight:600}
+.badge.ok{background:var(--ok2);color:var(--ok)}.badge.warn{background:var(--warn2);color:var(--warn)}.badge.bad{background:var(--bad2);color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:#f8f6f1;color:var(--mute);font-weight:600;font-size:13px;text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);position:sticky;top:0}
+td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.row{cursor:pointer}
+tr.row:active td{background:#f2efe8}
+tr.mine td{background:var(--mine)}
+tr.blocked td{color:var(--mute);background:repeating-linear-gradient(-45deg,#faf9f6,#faf9f6 6px,#f1eee7 6px,#f1eee7 12px)}
+td.time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;width:58px}
+.free{color:var(--ok);font-weight:600}
+.typ{font-size:13px;white-space:nowrap}
+.btn{appearance:none;border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--pri);color:#fff}
+.btn.sec{background:var(--pri2);color:var(--pri)}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.ghost{background:transparent;color:var(--pri);padding:8px}
+.btn.wa{background:#25d366;color:#fff}
+.btn.sm{padding:7px 10px;font-size:14px}
+.btn.full{width:100%}
+.btn:disabled{opacity:.5}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,select{width:100%;font:inherit;padding:10px;border:1px solid #cfc8b8;border-radius:10px;background:#fff;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 8px}
+.chk{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--ink);font-size:15px}
+.chk input{width:20px;height:20px}
+.radios{display:flex;gap:8px}
+.radios label{flex:1;margin:0;border:1px solid #cfc8b8;border-radius:10px;padding:10px;text-align:center;color:var(--ink);cursor:pointer}
+.radios input{display:none}
+.radios input:checked+span{font-weight:700;color:var(--pri)}
+.radios label:has(input:checked){border-color:var(--pri);background:var(--pri2)}
+.req{border-right:4px solid var(--pri);padding:10px 12px;background:#fbfaf7;border-radius:10px;margin-top:8px}
+.req.in{border-color:var(--warn);background:var(--warn2)}
+.req.accepted{border-color:var(--ok)}
+.muted{color:var(--mute);font-size:14px}
+h2{font-size:17px;margin:0 0 8px}
+.sheet-bg{position:fixed;inset:0;background:rgba(15,20,30,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.sheet h3{margin:0 0 6px;font-size:19px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1f2a37;color:#fff;padding:10px 16px;border-radius:10px;z-index:60;font-size:15px;max-width:90%}
+.toast.err{background:var(--bad)}
+.foot{text-align:center;margin-top:18px}
+.demo{background:var(--warn2);border-color:#f0d9a8;font-size:14px}
+
+.tabs{display:flex;gap:6px;background:#e9e4d8;padding:4px;border-radius:12px;margin-bottom:12px;position:sticky;top:6px;z-index:5}
+.tab{flex:1;border:0;background:transparent;font:inherit;font-weight:600;padding:10px;border-radius:9px;color:var(--mute);cursor:pointer}
+.tab.on{background:#fff;color:var(--pri);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.pick{width:100%;text-align:right;font:inherit;padding:11px 12px;border:1px solid #cfc8b8;border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+.pick.time{text-align:center;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid #cfc8b8;background:#fff;border-radius:99px;padding:8px 12px;font:inherit;font-size:15px;cursor:pointer;color:var(--ink);min-width:48px}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.tp-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.tp-grid .chip{padding:9px 0;min-width:0}
+.tp-big{text-align:center;font-size:40px;font-weight:800;color:var(--pri);font-variant-numeric:tabular-nums;margin:4px 0}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-head h3{margin:0}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-bottom:8px}
+.cal b{font-size:13px;color:var(--mute);padding:4px 0}
+.day{border:0;background:#f6f3ec;border-radius:10px;padding:11px 0;font:inherit;cursor:pointer;color:var(--ink)}
+.day.sat{color:var(--bad)}.day.today{outline:2px solid var(--pri2)}
+.day.on{background:var(--pri);color:#fff;font-weight:700}
+.day:disabled{opacity:.3;cursor:default}
+.evrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.evrow:first-of-type{border-top:0}
+.evinfo{flex:1 1 160px}
+details summary{cursor:pointer;font-weight:700;font-size:17px}
+.actions td:last-child{width:40px;text-align:center}
+.dots{background:var(--pri2);color:var(--pri);border:0;border-radius:8px;width:34px;height:30px;font-size:18px;cursor:pointer}
+.sel{outline:3px solid var(--pri);outline-offset:-3px}
+@media print{.noprint,.btn,.dots,.foot{display:none!important}body{background:#fff}.card{border:0}.hero{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card">טוען…</div></div>
+
+<script>
+// =====================================================================
+// הגדרה: אחרי שפרסמת את Code.gs כ-Web App, הדבק כאן את הכתובת.
+// כל עוד זה ריק – האפליקציה עובדת במצב הדגמה (שמירה במכשיר בלבד).
+const API_URL = '/api';
+// שם האפליקציה ופרטי קשר לתמיכה (מופיעים בדף הפתיחה)
+const APP_NAME = 'יום הורים בקליק';
+const SUPPORT_TEXT = '';
+// =====================================================================
+</script>
+<script>
+// ===== לוגיקה משותפת (זהה בדפדפן וב-Apps Script) =====
+const PH_TEACHER_ACTIONS = ['login','saveSettings','clear','edit','swap','block','execute','reset','setOpen'];
+const PH_BOOK_FIELDS = ['child','parent','phone','type','token','waOk'];
+
+function phUid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
+function phToMin(t){ const p = String(t||'0:0').split(':'); return (+p[0])*60 + (+p[1]||0); }
+function phFromMin(m){ const h = Math.floor(m/60), mm = m%60; return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm; }
+function phTimes(s){
+  const out = [], a = phToMin(s.start), b = phToMin(s.end), d = Math.max(5, +s.duration || 10), g = Math.max(0, +s.gap || 0);
+  for (let t = a; t + d <= b; t += d + g) out.push(phFromMin(t));
+  return out;
+}
+function phDefaultState(){
+  const st = { settings:{ date:'', className:'', classNum:'', location:'', teacher:'', start:'16:00', end:'19:00', duration:10, gap:0,
+    allowFrontal:true, allowPhone:true, open:true }, slots:[], requests:[], rev:0 };
+  st.slots = phTimes(st.settings).map(t => ({ id: phUid(), time: t }));
+  return st;
+}
+function phIsBooked(x){ return !!(x && (x.child || x.parent)); }
+function phEmpty(x){ PH_BOOK_FIELDS.forEach(f => { delete x[f]; }); }
+function phSwapFields(a, b){
+  PH_BOOK_FIELDS.forEach(f => { const t = a[f]; a[f] = b[f]; b[f] = t; if (a[f]===undefined) delete a[f]; if (b[f]===undefined) delete b[f]; });
+}
+function phCancelTouching(st, ids, exceptId){
+  st.requests.forEach(r => {
+    if (r.id !== exceptId && (r.status==='pending'||r.status==='accepted') &&
+        (ids.indexOf(r.fromSlot)>=0 || ids.indexOf(r.toSlot)>=0)) r.status = 'cancelled';
+  });
+}
+function phClean(v, n){ return String(v==null?'':v).trim().slice(0, n||60); }
+
+// מחזיר {ok, error, changed, extra}
+function phHandle(st, action, p, isTeacher){
+  const err = m => ({ ok:false, error:m });
+  if (PH_TEACHER_ACTIONS.indexOf(action) >= 0 && !isTeacher) return err('קוד מורה שגוי');
+  const slot = id => st.slots.find(x => x.id === id);
+  const S = st.settings;
+
+  switch (action) {
+    case 'get': case 'login': return { ok:true };
+
+    case 'book': {
+      if (!S.open) return err('ההרשמה סגורה כרגע');
+      if (!p.token) return err('שגיאת זיהוי מכשיר');
+      if (st.slots.some(x => x.token === p.token)) return err('כבר קבעת תור. לשינוי פנה למורה או בקש החלפה');
+      const x = slot(p.slotId);
+      if (!x) return err('השעה לא נמצאה');
+      if (x.blocked) return err('השעה הזאת חסומה');
+      if (phIsBooked(x)) return err('מישהו כבר תפס את השעה הזאת, בחר שעה אחרת');
+      const child = phClean(p.child), parent = phClean(p.parent), phone = phClean(p.phone, 20);
+      if (!child || !parent) return err('חובה למלא שם ילד ושם הורה');
+      if (phone.replace(/\D/g,'').length < 9) return err('מספר טלפון לא תקין');
+      const type = p.type === 'phone' ? 'phone' : 'frontal';
+      if (type==='phone' && !S.allowPhone) return err('פגישה טלפונית לא זמינה');
+      if (type==='frontal' && !S.allowFrontal) return err('פגישה פרונטלית לא זמינה');
+      Object.assign(x, { child, parent, phone, type, token:p.token, waOk: !!p.waOk });
+      return { ok:true, changed:true };
+    }
+
+    case 'request': {
+      const mine = st.slots.find(x => x.token && x.token === p.token);
+      if (!mine) return err('קודם צריך לקבוע תור');
+      const target = slot(p.targetSlot);
+      if (!target || !phIsBooked(target)) return err('השעה הזאת פנויה');
+      if (target.id === mine.id) return err('זה התור שלך');
+      if (!target.token) return err('ההורה הזה נרשם דרך המורה. לבקשת החלפה פנה למורה');
+      if (st.requests.some(r => r.fromToken===p.token && (r.status==='pending'||r.status==='accepted')))
+        return err('כבר יש לך בקשת החלפה פתוחה. בטל אותה קודם');
+      const r = { id: phUid(), fromSlot: mine.id, toSlot: target.id, fromToken: mine.token, toToken: target.token,
+        fromTime: mine.time, toTime: target.time, fromParent: mine.parent, fromChild: mine.child,
+        toParent: target.parent, toChild: target.child, status:'pending', created: Date.now() };
+      st.requests.push(r);
+      return { ok:true, changed:true, extra:{ reqId:r.id } };
+    }
+
+    case 'respond': {
+      const r = st.requests.find(q => q.id === p.reqId);
+      if (!r || r.status !== 'pending') return err('הבקשה כבר לא פעילה');
+      const a = slot(r.fromSlot), b = slot(r.toSlot);
+      if (!b || b.token !== p.token || r.toToken !== p.token) return err('אין לך הרשאה לבקשה הזאת');
+      if (!a || a.token !== r.fromToken) { r.status = 'cancelled'; return { ok:true, changed:true }; }
+      r.status = p.accept ? 'accepted' : 'declined';
+      r.answered = Date.now();
+      return { ok:true, changed:true };
+    }
+
+    case 'cancelReq': {
+      const r = st.requests.find(q => q.id === p.reqId);
+      if (!r || r.fromToken !== p.token) return err('אין הרשאה');
+      if (r.status==='pending'||r.status==='accepted') r.status = 'cancelled';
+      return { ok:true, changed:true };
+    }
+
+    // ===== מורה =====
+    case 'saveSettings': {
+      const n = p.settings || {};
+      const next = Object.assign({}, S, {
+        date: phClean(n.date,10), className: phClean(n.className,30), classNum: phClean(n.classNum,20), location: phClean(n.location,80),
+        teacher: S.teacher, start: phClean(n.start,5) || S.start, end: phClean(n.end,5) || S.end,
+        duration: Math.max(5, Math.min(120, +n.duration || 10)), gap: Math.max(0, Math.min(60, +n.gap || 0)),
+        allowFrontal: !!n.allowFrontal, allowPhone: !!n.allowPhone
+      });
+      if (!next.allowFrontal && !next.allowPhone) next.allowFrontal = true;
+      if (phToMin(next.end) <= phToMin(next.start)) return err('שעת הסיום חייבת להיות אחרי שעת ההתחלה');
+      const times = phTimes(next);
+      const lost = st.slots.filter(x => phIsBooked(x) && times.indexOf(x.time) < 0);
+      if (lost.length && !p.force) return { ok:false, needForce:true, error: lost.length + ' תורים קבועים ייפלו מחוץ לשעות החדשות (' + lost.map(x=>x.time).join(', ') + ')' };
+      const byTime = {}; st.slots.forEach(x => { byTime[x.time] = x; });
+      st.slots = times.map(t => byTime[t] || { id: phUid(), time: t });
+      const keep = st.slots.map(x => x.id);
+      st.requests.forEach(r => { if ((r.status==='pending'||r.status==='accepted') && (keep.indexOf(r.fromSlot)<0 || keep.indexOf(r.toSlot)<0)) r.status='cancelled'; });
+      st.settings = next;
+      return { ok:true, changed:true };
+    }
+    case 'setOpen': S.open = !!p.open; return { ok:true, changed:true };
+    case 'clear': {
+      const x = slot(p.slotId); if (!x) return err('לא נמצא');
+      phEmpty(x); phCancelTouching(st, [x.id]); return { ok:true, changed:true };
+    }
+    case 'block': {
+      const x = slot(p.slotId); if (!x) return err('לא נמצא');
+      if (phIsBooked(x)) return err('אפשר לחסום רק שעה פנויה');
+      x.blocked = !x.blocked; if (!x.blocked) delete x.blocked; return { ok:true, changed:true };
+    }
+    case 'edit': {
+      const x = slot(p.slotId); if (!x) return err('לא נמצא');
+      const child = phClean(p.child), parent = phClean(p.parent);
+      if (!child && !parent) { phEmpty(x); phCancelTouching(st,[x.id]); return { ok:true, changed:true }; }
+      const wasEmpty = !phIsBooked(x);
+      Object.assign(x, { child, parent, phone: phClean(p.phone,20), type: p.type==='phone'?'phone':'frontal' });
+      if (wasEmpty) { delete x.token; x.waOk = false; }
+      delete x.blocked;
+      return { ok:true, changed:true };
+    }
+    case 'swap': {
+      const a = slot(p.a), b = slot(p.b);
+      if (!a || !b || a===b) return err('בחירה לא תקינה');
+      phSwapFields(a, b); delete a.blocked; delete b.blocked;
+      phCancelTouching(st, [a.id, b.id]);
+      return { ok:true, changed:true };
+    }
+    case 'execute': {
+      const r = st.requests.find(q => q.id === p.reqId);
+      if (!r || r.status !== 'accepted') return err('הבקשה לא מאושרת על ידי שני ההורים');
+      const a = slot(r.fromSlot), b = slot(r.toSlot);
+      if (!a || !b || a.token !== r.fromToken || b.token !== r.toToken) { r.status='cancelled'; return err('התורים השתנו בינתיים, הבקשה בוטלה'); }
+      phSwapFields(a, b); r.status = 'done'; r.done = Date.now();
+      phCancelTouching(st, [a.id, b.id], r.id);
+      return { ok:true, changed:true };
+    }
+    case 'reset': {
+      st.slots.forEach(x => { phEmpty(x); delete x.blocked; });
+      st.requests = []; S.open = true;
+      return { ok:true, changed:true };
+    }
+  }
+  return err('פעולה לא מוכרת');
+}
+
+// מה שכל צד רואה (טלפונים ומזהים לא נחשפים להורים)
+function phView(st, token, isTeacher){
+  const slots = st.slots.map(x => {
+    const o = { id:x.id, time:x.time, child:x.child||'', parent:x.parent||'', type:x.type||'',
+      blocked:!!x.blocked, booked: phIsBooked(x), mine: !!token && x.token===token, inApp: !!x.token };
+    if (isTeacher) { o.phone = x.phone||''; o.waOk = !!x.waOk; }
+    else if (x.waOk && x.phone && !o.mine) o.wa = x.phone;
+    return o;
+  });
+  let reqs = st.requests.filter(r => r.status !== 'cancelled' || (!isTeacher && r.fromToken===token));
+  if (!isTeacher) reqs = reqs.filter(r => r.fromToken===token || r.toToken===token);
+  reqs = reqs.slice().sort((a,b) => b.created - a.created).slice(0, isTeacher ? 30 : 8).map(r => ({
+    id:r.id, fromSlot:r.fromSlot, toSlot:r.toSlot, status:r.status, created:r.created,
+    fromTime:r.fromTime, toTime:r.toTime, fromParent:r.fromParent, fromChild:r.fromChild, toParent:r.toParent, toChild:r.toChild,
+    role: isTeacher ? '' : (r.fromToken===token ? 'out' : 'in')
+  }));
+  return { settings: st.settings, slots, requests: reqs, rev: st.rev, teacher: !!isTeacher };
+}
+
+function phClassLabel(s){ return [s.className, s.classNum].filter(Boolean).join(''); }
+
+// יצירת יום הורים חדש; אפשר להעתיק הגדרות מיום קודם (בלי תאריך ובלי תורים)
+function phNewEventState(p){
+  const st = phDefaultState();
+  Object.assign(st.settings, { teacher: phClean(p.teacher,40), className: phClean(p.className,30), classNum: phClean(p.classNum,20) });
+  if (p.copy && typeof p.copy === 'object'){
+    const c = Object.assign({}, st.settings, p.copy, { date:'', teacher: st.settings.teacher, className: st.settings.className, classNum: st.settings.classNum });
+    phHandle(st, 'saveSettings', { settings:c, force:true }, true);
+    st.settings.open = true;
+  }
+  return st;
+}
+
+
+// ===== שכבת השרת: חשבונות מורים, כניסה, טביעת אצבע, ימי הורים =====
+// S = אחסון: { get(k), put(k,v), del(k) } (אסינכרוני). ctx = { origin, rpId, now }
+const PH_SESSION_MS = 12 * 3600e3;
+
+function phNameKey(n){ return String(n||'').trim().replace(/\s+/g,' ').toLowerCase().slice(0,60); }
+function phB64(buf){ let s=''; const b=new Uint8Array(buf); for (let i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function phUnb64(str){ str=String(str||'').replace(/-/g,'+').replace(/_/g,'/'); while(str.length%4) str+='='; const s=atob(str); const b=new Uint8Array(s.length); for(let i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return b; }
+function phRand(n){ return phB64(crypto.getRandomValues(new Uint8Array(n||24))); }
+async function phSha(data){ return new Uint8Array(await crypto.subtle.digest('SHA-256', typeof data==='string' ? new TextEncoder().encode(data) : data)); }
+async function phPinHash(salt, pin){ return phB64(await phSha(salt + ':' + pin)); }
+function phNewEventId(){ const a='abcdefghjkmnpqrstuvwxyz23456789', r=crypto.getRandomValues(new Uint8Array(8)); return Array.from(r, x => a[x % a.length]).join(''); }
+function phDerToRaw(der){ // חתימת ECDSA מ-DER לפורמט של WebCrypto
+  let i = 2; if (der[1] & 0x80) i += der[1] & 0x7f;
+  const read = () => { i++; let len = der[i++]; let v = der.slice(i, i+len); i += len; while (v.length > 32 && v[0] === 0) v = v.slice(1); const o = new Uint8Array(32); o.set(v, 32 - v.length); return o; };
+  const r = read(), s = read(); const out = new Uint8Array(64); out.set(r,0); out.set(s,32); return out;
+}
+
+async function phServe(p, S, ctx){
+  const now = ctx.now || Date.now();
+  const err = (m, x) => Object.assign({ ok:false, error:m }, x||{});
+  const pinOk = pin => /^\d{4,8}$/.test(String(pin||''));
+
+  async function loadTeacher(name){ const k = phNameKey(name); return k ? { k, t: await S.get('t:' + k) } : { k, t:null }; }
+  async function newSession(k){ const tok = phRand(24); await S.put('s:' + tok, { k, exp: now + PH_SESSION_MS }); return tok; }
+  async function auth(){ // מחזיר מפתח מורה לפי session
+    if (!p.session) return null;
+    const s = await S.get('s:' + p.session);
+    if (!s || s.exp < now){ if (s) await S.del('s:' + p.session); return null; }
+    return s.k;
+  }
+  async function me(k){
+    const t = await S.get('t:' + k);
+    const evs = [];
+    for (const id of (t.events || [])){
+      const e = await S.get('e:' + id); if (!e) continue;
+      const st = e.state.settings;
+      evs.push({ id, className: phClassLabel(st), date: st.date, location: st.location, booked: e.state.slots.filter(phIsBooked).length, total: e.state.slots.filter(x => !x.blocked).length, created: e.created });
+    }
+    evs.sort((a,b) => b.created - a.created);
+    return { name: t.name, events: evs, bio: (t.creds||[]).length > 0, credIds: (t.creds||[]).map(c => c.id) };
+  }
+  function lockedMsg(t){ return t.failUntil > now ? 'יותר מדי ניסיונות שגויים. נסה שוב בעוד ' + Math.ceil((t.failUntil - now)/60000) + ' דקות' : ''; }
+  async function fail(k, t){ t.fails = (t.fails||0) + 1; if (t.fails >= 10){ t.fails = 0; t.failUntil = now + 15*60000; } await S.put('t:' + k, t); }
+
+  switch (p.action){
+    // ---------- חשבון מורה ----------
+    case 'register': {
+      const name = phClean(p.name, 40).replace(/\s+/g,' ');
+      if (name.length < 2) return err('מלא את שמך');
+      if (!pinOk(p.newPin)) return err('הקוד צריך להיות 4 עד 8 ספרות');
+      const { k, t } = await loadTeacher(name);
+      if (t) return err('השם הזה כבר רשום. אם זה אתה – עבור ל"כניסה". אחרת הוסף פרט מזהה, למשל: ' + name + ' - שם בית הספר');
+      const salt = phRand(12);
+      await S.put('t:' + k, { name, salt, pin: await phPinHash(salt, p.newPin), created: now, events: [], creds: [], fails: 0, failUntil: 0 });
+      return { ok:true, session: await newSession(k), me: await me(k) };
+    }
+    case 'login': {
+      const { k, t } = await loadTeacher(p.name);
+      if (!t) return err('לא מצאתי מורה בשם הזה. בדוק את האיות או הירשם');
+      const l = lockedMsg(t); if (l) return err(l);
+      if ((await phPinHash(t.salt, String(p.pin||''))) !== t.pin){ await fail(k, t); return err('קוד שגוי'); }
+      if (t.fails){ t.fails = 0; await S.put('t:' + k, t); }
+      return { ok:true, session: await newSession(k), me: await me(k) };
+    }
+    case 'me': { const k = await auth(); if (!k) return err('יש להיכנס מחדש', { needLogin:true }); return { ok:true, me: await me(k) }; }
+    case 'logout': { if (p.session) await S.del('s:' + p.session); return { ok:true }; }
+    case 'changePin': {
+      const k = await auth(); if (!k) return err('יש להיכנס מחדש', { needLogin:true });
+      const t = await S.get('t:' + k);
+      if ((await phPinHash(t.salt, String(p.pin||''))) !== t.pin) return err('הקוד הנוכחי שגוי');
+      if (!pinOk(p.newPin)) return err('הקוד החדש צריך להיות 4 עד 8 ספרות');
+      t.salt = phRand(12); t.pin = await phPinHash(t.salt, p.newPin); await S.put('t:' + k, t);
+      return { ok:true };
+    }
+
+    // ---------- טביעת אצבע (WebAuthn) ----------
+    case 'bioRegBegin': {
+      const k = await auth(); if (!k) return err('יש להיכנס מחדש', { needLogin:true });
+      const t = await S.get('t:' + k);
+      t.chal = { v: phRand(32), exp: now + 120000, type:'create' }; if (!t.uid) t.uid = phRand(16);
+      await S.put('t:' + k, t);
+      return { ok:true, challenge: t.chal.v, userId: t.uid, name: t.name, exclude: (t.creds||[]).map(c => c.id) };
+    }
+    case 'bioRegFinish': {
+      const k = await auth(); if (!k) return err('יש להיכנס מחדש', { needLogin:true });
+      const t = await S.get('t:' + k);
+      const cd = JSON.parse(new TextDecoder().decode(phUnb64(p.clientDataJSON)));
+      if (!t.chal || t.chal.type !== 'create' || t.chal.exp < now || cd.challenge !== t.chal.v || cd.type !== 'webauthn.create') return err('האימות פג. נסה שוב');
+      if (cd.origin !== ctx.origin) return err('כתובת לא תואמת');
+      if (![-7, -257].includes(+p.alg) || !p.publicKey || !p.credId) return err('המכשיר לא נתמך');
+      t.creds = (t.creds||[]).filter(c => c.id !== p.credId).concat([{ id: p.credId, pk: p.publicKey, alg: +p.alg, added: now }]).slice(-5);
+      delete t.chal; await S.put('t:' + k, t);
+      return { ok:true, me: await me(k) };
+    }
+    case 'bioRemove': {
+      const k = await auth(); if (!k) return err('יש להיכנס מחדש', { needLogin:true });
+      const t = await S.get('t:' + k);
+      t.creds = p.credId ? (t.creds||[]).filter(c => c.id !== p.credId) : [];
+      await S.put('t:' + k, t); return { ok:true, me: await me(k) };
+    }
+    case 'bioBegin': {
+      const { k, t } = await loadTeacher(p.name);
+      if (!t || !(t.creds||[]).length) return err('טביעת אצבע לא מופעלת למורה הזה. היכנס עם קוד');
+      const l = lockedMsg(t); if (l) return err(l);
+      t.chal = { v: phRand(32), exp: now + 120000, type:'get' }; await S.put('t:' + k, t);
+      return { ok:true, challenge: t.chal.v, allow: t.creds.map(c => c.id) };
+    }
+    case 'bioFinish': {
+      const { k, t } = await loadTeacher(p.name);
+      if (!t) return err('מורה לא נמצא');
+      const cred = (t.creds||[]).find(c => c.id === p.credId);
+      const chal = t.chal; delete t.chal;
+      try {
+        if (!cred) throw 'cred';
+        const cdBytes = phUnb64(p.clientDataJSON), ad = phUnb64(p.authenticatorData), sig = phUnb64(p.signature);
+        const cd = JSON.parse(new TextDecoder().decode(cdBytes));
+        if (!chal || chal.type !== 'get' || chal.exp < now || cd.challenge !== chal.v || cd.type !== 'webauthn.get' || cd.origin !== ctx.origin) throw 'chal';
+        const rpHash = await phSha(ctx.rpId);
+        for (let i = 0; i < 32; i++) if (ad[i] !== rpHash[i]) throw 'rp';
+        if ((ad[32] & 0x05) !== 0x05) throw 'uv'; // נוכחות + אימות ביומטרי
+        const cdHash = await phSha(cdBytes);
+        const data = new Uint8Array(ad.length + 32); data.set(ad, 0); data.set(cdHash, ad.length);
+        let ok;
+        if (cred.alg === -7){
+          const key = await crypto.subtle.importKey('spki', phUnb64(cred.pk), { name:'ECDSA', namedCurve:'P-256' }, false, ['verify']);
+          ok = await crypto.subtle.verify({ name:'ECDSA', hash:'SHA-256' }, key, phDerToRaw(sig), data);
+        } else {
+          const key = await crypto.subtle.importKey('spki', phUnb64(cred.pk), { name:'RSASSA-PKCS1-v1_5', hash:'SHA-256' }, false, ['verify']);
+          ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, sig, data);
+        }
+        if (!ok) throw 'sig';
+      } catch(e){ await S.put('t:' + k, t); return err('טביעת האצבע לא אומתה. נסה שוב או היכנס עם קוד'); }
+      await S.put('t:' + k, t);
+      return { ok:true, session: await newSession(k), me: await me(k) };
+    }
+
+    // ---------- יצירת יום הורים ----------
+    case 'createEvent': {
+      const k = await auth(); if (!k) return err('יש להיכנס מחדש', { needLogin:true });
+      const t = await S.get('t:' + k);
+      let id; do { id = phNewEventId(); } while (await S.get('e:' + id));
+      const st = phNewEventState({ teacher: t.name, className: p.className, classNum: p.classNum, copy: p.copy });
+      st.rev = 0;
+      await S.put('e:' + id, { owner: k, created: now, state: st });
+      t.events = [id].concat(t.events || []).slice(0, 200);
+      await S.put('t:' + k, t);
+      return { ok:true, extra:{ event:id }, me: await me(k) };
+    }
+    case 'deleteEvent': {
+      const k = await auth(); if (!k) return err('יש להיכנס מחדש', { needLogin:true });
+      const e = await S.get('e:' + p.event); if (!e || e.owner !== k) return err('אין הרשאה');
+      await S.del('e:' + p.event);
+      const t = await S.get('t:' + k); t.events = (t.events||[]).filter(x => x !== p.event); await S.put('t:' + k, t);
+      return { ok:true, me: await me(k) };
+    }
+  }
+
+  // ---------- פעולות על יום הורים ----------
+  const id = String(p.event || '');
+  if (!/^[a-z0-9]{6,12}$/.test(id)) return err('יום ההורים לא נמצא. בדוק את הקישור', { notFound:true });
+  const e = await S.get('e:' + id);
+  if (!e) return err('יום ההורים לא נמצא. בדוק את הקישור', { notFound:true });
+  let isTeacher = false;
+  if (p.session){ const k = await auth(); if (!k) return err('יש להיכנס מחדש', { needLogin:true }); isTeacher = k === e.owner; }
+  if (p.action === 'login') return isTeacher ? { ok:true, view: phView(e.state, p.token, true) } : err('אין לך הרשאה ליום ההורים הזה');
+  const st = e.state;
+  const res = phHandle(st, p.action, p, isTeacher);
+  if (res.changed){
+    st.rev = (st.rev || 0) + 1;
+    const active = st.requests.filter(r => r.status === 'pending' || r.status === 'accepted');
+    const old = st.requests.filter(r => !(r.status === 'pending' || r.status === 'accepted')).sort((a,b) => b.created - a.created).slice(0, 40);
+    st.requests = active.concat(old);
+    e.updated = now;
+    await S.put('e:' + id, e);
+  }
+  if (!res.ok) return res;
+  return { ok:true, view: phView(st, p.token, isTeacher), extra: res.extra || null };
+}
+
+</script>
+<script>
+const DEMO = !API_URL;
+const DEMO_ID = 'demo00';
+const mem = {};
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return mem[k]||null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ mem[k]=v; } }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){ delete mem[k]; } }
+function ssGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return mem['s_'+k]||null; } }
+function ssSet(k,v){ try{ if (v) sessionStorage.setItem(k,v); else sessionStorage.removeItem(k); }catch(e){ mem['s_'+k]=v; } }
+
+function myToken(){
+  let t = lsGet('ph_token');
+  if (!t){ t = 'p' + phUid() + phUid(); lsSet('ph_token', t); }
+  return t;
+}
+// ---------- ניתוב: ריק = אפליקציית המורה, #מזהה = דף הורים, #מזהה-manage = ניהול ----------
+let EVENT = '', TEACHER = false;
+function parseRoute(){
+  const m = location.hash.slice(1).match(/^([a-z0-9]{6,12})(-manage)?$/);
+  EVENT = m ? m[1] : ''; TEACHER = !!(m && m[2]);
+}
+parseRoute();
+const isTeacherPage = () => TEACHER;
+const getSession = () => ssGet('ph_session') || '';
+const setSession = v => ssSet('ph_session', v || '');
+let V = null, ME = null, busy = false, swapPick = null, tTab = 'manage';
+const BIO_OK = !DEMO && !!window.PublicKeyCredential && !!(navigator.credentials && navigator.credentials.create);
+
+// ---------- מצב הדגמה: אותו שרת, אבל שומר במכשיר ----------
+const demoS = {
+  async get(k){ const v = lsGet('phd:' + k); return v ? JSON.parse(v) : null; },
+  async put(k, v){ lsSet('phd:' + k, JSON.stringify(v)); },
+  async del(k){ lsDel('phd:' + k); }
+};
+async function demoSeed(){
+  if (await demoS.get('e:' + DEMO_ID)) return;
+  const salt = phRand(12);
+  await demoS.put('t:' + phNameKey('רונית כהן'), { name:'רונית כהן', salt, pin: await phPinHash(salt, '1234'), created: Date.now(), events:[DEMO_ID], creds:[], fails:0, failUntil:0 });
+  const st = phDefaultState();
+  const d = new Date(Date.now() + 7*864e5);
+  Object.assign(st.settings, { date: d.toISOString().slice(0,10), className:"ה'", classNum:'2', location:'כיתה ה\'2, קומה ב\'', teacher:'רונית כהן' });
+  const seed = [[1,'נועה לוי','מיכל לוי','0521111111','frontal','demo-a'],[2,'איתי כהן','דני כהן','0522222222','phone','demo-b'],[4,'שירה מזרחי','אורית מזרחי','0523333333','frontal','demo-c']];
+  seed.forEach(x => Object.assign(st.slots[x[0]], { child:x[1], parent:x[2], phone:x[3], type:x[4], token:x[5], waOk:true }));
+  st.slots[9].blocked = true;
+  await demoS.put('e:' + DEMO_ID, { owner: phNameKey('רונית כהן'), created: Date.now(), state: st });
+}
+
+async function api(action, p = {}){
+  const body = Object.assign({ action, token: myToken(), origin: location.origin }, p);
+  if (EVENT && !('event' in p)) body.event = EVENT;
+  if ((TEACHER || !EVENT) && getSession() && !body.session) body.session = getSession();
+  let res;
+  try {
+    if (DEMO){ await demoSeed(); res = await phServe(body, demoS, { origin: location.origin, rpId: location.hostname }); }
+    else {
+      const r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) });
+      res = await r.json();
+    }
+  } catch(e){ res = { ok:false, error:'אין חיבור לשרת. נסה שוב' }; }
+  if (res.ok && res.view){ V = res.view; }
+  if (res.ok && res.me){ ME = res.me; }
+  if (res.session) setSession(res.session);
+  if (res.needLogin){ setSession(''); }
+  return res;
+}
+
+// ---------- עזרים ----------
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const typeLabel = t => t==='phone' ? '📞 טלפונית' : (t==='frontal' ? '🏫 פרונטלית' : '');
+function fmtDate(d){
+  if (!d) return '';
+  const x = new Date(d + 'T12:00:00');
+  if (isNaN(x)) return d;
+  const day = x.toLocaleDateString('he-IL', { weekday:'long' });
+  return day + ', ' + String(x.getDate()).padStart(2,'0') + '.' + String(x.getMonth()+1).padStart(2,'0') + '.' + x.getFullYear();
+}
+function waNum(ph){ let d = String(ph||'').replace(/\D/g,''); if (d.startsWith('0')) d = '972' + d.slice(1); return d; }
+function waLink(ph, text){ return 'https://wa.me/' + waNum(ph) + '?text=' + encodeURIComponent(text); }
+const baseUrl = () => location.href.split('#')[0];
+function parentLink(id){ return baseUrl() + '#' + (id || EVENT); }
+function teacherLink(id){ return baseUrl() + '#' + (id || EVENT) + '-manage'; }
+function openUrl(u){ let w = null; try { w = window.open(u, '_blank'); } catch(e){}
+  if (!w) sheet('<h3>פתיחת וואטסאפ</h3><a class="btn wa full" style="display:block;text-align:center;text-decoration:none" href="' + esc(u) + '" target="_blank" rel="noopener" onclick="setTimeout(closeSheet,300)">לחץ כאן לפתיחת וואטסאפ</a><button class="btn ghost full" onclick="closeSheet()">סגור</button>'); }
+
+function toast(msg, err){
+  const t = document.createElement('div'); t.className = 'toast' + (err?' err':''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), err ? 4200 : 2600);
+}
+function closeSheet(){ const s = document.querySelector('.sheet-bg'); if (s) s.remove(); }
+function sheet(html){
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  bg.innerHTML = '<div class="sheet">' + html + '</div>';
+  bg.addEventListener('click', e => { if (e.target === bg) closeSheet(); });
+  document.body.appendChild(bg);
+  return bg.querySelector('.sheet');
+}
+function ask(msg, yes='אישור', danger){
+  return new Promise(res => {
+    const s = sheet('<h3>' + esc(msg) + '</h3><div class="row-btns" style="margin-top:14px"><button class="btn ' + (danger?'bad':'') + '" data-y>' + esc(yes) + '</button><button class="btn sec" data-n>ביטול</button></div>');
+    s.querySelector('[data-y]').onclick = () => { closeSheet(); res(true); };
+    s.querySelector('[data-n]').onclick = () => { closeSheet(); res(false); };
+  });
+}
+async function act(action, p, okMsg){
+  if (busy) return false; busy = true;
+  const r = await api(action, p); busy = false;
+  if (!r.ok){ toast(r.error || 'שגיאה', true); render(); return r; }
+  if (okMsg) toast(okMsg);
+  render(); return r;
+}
+const slotById = id => V.slots.find(x => x.id === id);
+
+// ---------- כותרת ----------
+function heroHTML(){
+  const s = V.settings;
+  return '<div class="card hero"><h1>יום הורים' + (phClassLabel(s) ? ' – כיתה ' + esc(phClassLabel(s)) : '') + '</h1>' +
+    '<div class="meta">' + (s.date ? '<span>📅 ' + esc(fmtDate(s.date)) + '</span>' : '') +
+    (s.location ? '<span>📍 ' + esc(s.location) + '</span>' : '') +
+    (s.teacher ? '<span>👩‍🏫 ' + esc(s.teacher) + '</span>' : '') +
+    '<span>⏱️ ' + esc(s.duration) + ' דק\' לפגישה</span></div></div>';
+}
+function demoBar(){
+  if (!DEMO) return '';
+  const booked = V.slots.filter(x => x.booked && x.inApp);
+  return '<div class="card demo noprint"><b>מצב הדגמה</b> – הנתונים נשמרים רק במכשיר הזה.' +
+    '<label>לבדיקה: היכנס כהורה אחר</label><select id="demoAs"><option value="">— בחר —</option><option value="__new">הורה חדש (בלי תור)</option>' +
+    booked.map(x => '<option value="' + x.id + '">' + esc(x.time + ' · ' + x.parent) + '</option>').join('') + '</select>' +
+    '<div class="row-btns" style="margin-top:8px">' + (isTeacherPage() ? '<button class="btn sec sm" id="demoParent">פתח את דף ההורים (הדגמה)</button>' : '<button class="btn sec sm" id="demoTeacher">פתח את דף המורה (הדגמה)</button>') + '<button class="btn sec sm" id="demoReset">איפוס הדגמה</button></div><p class="muted" style="margin:8px 0 0">בגרסה האמיתית ההורים לא רואים כניסת מורה ולא את החלון הזה. למורה יש קישור נפרד.</p></div>';
+}
+function bindDemo(){
+  if (!DEMO) return;
+  const sel = document.getElementById('demoAs');
+  if (sel) sel.onchange = async () => {
+    const v = sel.value; if (!v) return;
+    if (v === '__new') lsSet('ph_token', 'p' + phUid() + phUid());
+    else { const ev = await demoS.get('e:' + EVENT); const x = ev && ev.state.slots.find(q => q.id === v); if (x && x.token) lsSet('ph_token', x.token); }
+    await api('get'); render(); toast('התחלפת להורה אחר');
+  };
+  const dt = document.getElementById('demoTeacher'); if (dt) dt.onclick = () => { location.hash = EVENT + '-manage'; };
+  const dp = document.getElementById('demoParent'); if (dp) dp.onclick = () => { location.hash = EVENT; };
+  const rb = document.getElementById('demoReset');
+  if (rb) rb.onclick = async () => { try { Object.keys(localStorage).filter(k => k.startsWith('phd:')).forEach(k => localStorage.removeItem(k)); } catch(e){} lsDel('ph_token'); setSession(''); location.hash = ''; load(); toast('ההדגמה אופסה'); };
+}
+
+// ================= דף הורים =================
+function reqTextIn(r){ return r.fromParent + ' (הורה של ' + r.fromChild + ') מבקש/ת להחליף: התור שלך ב-' + r.toTime + ' ⇄ התור שלו/ה ב-' + r.fromTime; }
+function reqTextOut(r){ return 'ביקשת מ' + r.toParent + ' (הורה של ' + r.toChild + ') להחליף: ' + r.fromTime + ' ⇄ ' + r.toTime; }
+const statusBadge = (st, role) => ({
+  pending: '<span class="badge warn">' + (role==='in' ? 'ממתין לתשובתך' : 'ממתין לתשובת ההורה') + '</span>',
+  accepted: '<span class="badge ok">אושר ע"י ההורים – ממתין למורה</span>',
+  declined: '<span class="badge bad">נדחה</span>',
+  done: '<span class="badge ok">ההחלפה בוצעה ✓</span>',
+  cancelled: '<span class="badge">בוטל</span>'
+})[st] || '';
+
+function parentRequestsHTML(){
+  const rs = V.requests.filter(r => r.status !== 'cancelled' || r.role === 'out').slice(0, 5);
+  if (!rs.length) return '';
+  return '<div class="card"><h2>🔔 בקשות החלפה</h2>' + rs.map(r => {
+    let h = '<div class="req ' + (r.role==='in' && r.status==='pending' ? 'in' : '') + (r.status==='accepted'?' accepted':'') + '">' +
+      '<div>' + esc(r.role==='in' ? reqTextIn(r) : reqTextOut(r)) + '</div><div style="margin-top:4px">' + statusBadge(r.status, r.role) + '</div>';
+    if (r.role==='in' && r.status==='pending')
+      h += '<div class="row-btns" style="margin-top:8px"><button class="btn ok sm" data-acc="' + r.id + '">מאשר החלפה</button><button class="btn bad sm" data-dec="' + r.id + '">דוחה</button></div>';
+    if (r.role==='out' && r.status==='pending'){
+      const t = slotById(r.toSlot);
+      h += '<div class="row-btns" style="margin-top:8px">' + (t && t.wa ? '<button class="btn wa sm" data-wa="' + r.id + '">שלח לו/ה הודעה בוואטסאפ</button>' : '') +
+        '<button class="btn sec sm" data-cancel="' + r.id + '">בטל בקשה</button></div>';
+    }
+    return h + '</div>';
+  }).join('') + '</div>';
+}
+
+function parentTableHTML(preview){
+  const s = V.settings, mine = preview ? null : V.slots.find(x => x.mine);
+  let note = '';
+  if (preview) note = !s.open ? '<div class="card" style="background:var(--bad2)">🔒 ההרשמה סגורה כרגע. לשינויים פנה למורה.</div>' : '<div class="card muted">לחץ על שורה פנויה כדי לקבוע את התור שלך. אחרי הקביעה רק המורה יכול לשנות.</div>';
+  else if (!s.open) note = '<div class="card" style="background:var(--bad2)">🔒 ההרשמה סגורה כרגע. לשינויים פנה למורה.</div>';
+  else if (mine) note = '<div class="card" style="background:var(--ok2)">✅ התור שלך נקבע לשעה <b>' + esc(mine.time) + '</b> (' + typeLabel(mine.type) + '). כדי לעבור לשעה תפוסה – לחץ עליה ובקש החלפה מההורה.</div>';
+  else note = '<div class="card muted">לחץ על שורה פנויה כדי לקבוע את התור שלך. אחרי הקביעה רק המורה יכול לשנות.</div>';
+  const rows = V.slots.map(x => {
+    const cls = 'row' + (x.mine ? ' mine' : '') + (x.blocked ? ' blocked' : '');
+    if (x.blocked) return '<tr class="' + cls + '"><td class="time">' + x.time + '</td><td colspan="3">הפסקה / לא זמין</td></tr>';
+    if (!x.booked) return '<tr class="' + cls + '"' + (preview ? '' : ' data-slot="' + x.id + '"') + '><td class="time">' + x.time + '</td><td class="free" colspan="3">' + (s.open && !mine ? '＋ פנוי – לחץ לקביעה' : 'פנוי') + '</td></tr>';
+    return '<tr class="' + cls + '"' + (preview ? '' : ' data-slot="' + x.id + '"') + '><td class="time">' + x.time + '</td><td>' + esc(x.child) + (x.mine ? ' <span class="badge">שלי</span>' : '') + '</td><td>' + esc(x.parent) + '</td><td class="typ">' + typeLabel(x.type) + '</td></tr>';
+  }).join('');
+  return note + '<div class="card" style="padding:0;overflow:hidden"><table><thead><tr><th>שעה</th><th>שם הילד</th><th>שם ההורה</th><th>סוג פגישה</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
+function renderParent(){
+  const s = V.settings;
+  let h = heroHTML() + demoBar();
+  if (!V.slots.length || !s.date) h += '<div class="card">המורה עוד לא פתח את ההרשמה ליום ההורים.</div>';
+  else h += parentRequestsHTML() + parentTableHTML();
+  app.innerHTML = h;
+  bindDemo();
+  app.querySelectorAll('tr[data-slot]').forEach(tr => tr.onclick = () => parentSlotTap(tr.dataset.slot));
+  app.querySelectorAll('[data-acc]').forEach(b => b.onclick = async () => { if (await ask('לאשר את ההחלפה? אחרי האישור המורה יבצע אותה.', 'כן, מאשר')) act('respond', { reqId:b.dataset.acc, accept:true }, 'אישרת. המורה יבצע את ההחלפה'); });
+  app.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => act('respond', { reqId:b.dataset.dec, accept:false }, 'הבקשה נדחתה'));
+  app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => act('cancelReq', { reqId:b.dataset.cancel }, 'הבקשה בוטלה'));
+  app.querySelectorAll('[data-wa]').forEach(b => b.onclick = () => { const r = V.requests.find(q => q.id === b.dataset.wa); sendSwapWa(r); });
+}
+
+function sendSwapWa(r){
+  const t = slotById(r.toSlot); if (!t || !t.wa) return;
+  const s = V.settings;
+  const msg = 'שלום ' + r.toParent + ', כאן ' + r.fromParent + ' (הורה של ' + r.fromChild + ').\n' +
+    'ביום ההורים' + (phClassLabel(s) ? ' של כיתה ' + phClassLabel(s) : '') + (s.date ? ' (' + fmtDate(s.date) + ')' : '') +
+    ' התור שלי ב-' + r.fromTime + ' ושלך ב-' + r.toTime + '.\nאשמח להחליף איתך. אפשר לאשר או לדחות כאן:\n' + parentLink();
+  openUrl(waLink(t.wa, msg));
+}
+
+function parentSlotTap(id){
+  const x = slotById(id), s = V.settings, mine = V.slots.find(q => q.mine);
+  if (!x) return;
+  if (x.mine){ sheet('<h3>התור שלך – ' + x.time + '</h3><p>' + esc(x.child) + ' · ' + esc(x.parent) + ' · ' + typeLabel(x.type) + '</p><p class="muted">לא ניתן לשנות תור שנקבע. לשינוי – פנה למורה, או לחץ על שעה תפוסה אחרת ובקש החלפה מההורה.</p><button class="btn sec full" onclick="closeSheet()">סגור</button>'); return; }
+  if (!x.booked){
+    if (!s.open) return toast('ההרשמה סגורה', true);
+    if (mine) return toast('כבר יש לך תור ב-' + mine.time + '. לשינוי פנה למורה', true);
+    const types = [s.allowFrontal && ['frontal','🏫 פרונטלית בכיתה'], s.allowPhone && ['phone','📞 טלפונית']].filter(Boolean);
+    const sh = sheet('<h3>קביעת תור לשעה ' + x.time + '</h3>' +
+      '<label>שם הילד/ה</label><input id="fChild" autocomplete="off">' +
+      '<label>שם ההורה</label><input id="fParent" autocomplete="name">' +
+      '<label>טלפון</label><input id="fPhone" type="tel" inputmode="tel" placeholder="05X-XXXXXXX">' +
+      '<label>סוג פגישה</label><div class="radios">' + types.map((t,i) => '<label><input type="radio" name="fType" value="' + t[0] + '"' + (i===0?' checked':'') + '><span>' + t[1] + '</span></label>').join('') + '</div>' +
+      '<label class="chk"><input type="checkbox" id="fWa" checked> הורים אחרים יכולים לשלוח לי וואטסאפ לבקשת החלפה</label>' +
+      '<p class="muted">⚠️ אחרי שמירה לא ניתן לשנות את התור בעצמך.</p>' +
+      '<div class="row-btns"><button class="btn" id="fSave" style="flex:1">קבע תור</button><button class="btn sec" onclick="closeSheet()">ביטול</button></div>');
+    sh.querySelector('#fSave').onclick = async () => {
+      const p = { slotId:id, child: fChild.value, parent: fParent.value, phone: fPhone.value,
+        type: (sh.querySelector('input[name=fType]:checked')||{}).value, waOk: fWa.checked };
+      if (!p.child.trim() || !p.parent.trim()) return toast('מלא שם ילד ושם הורה', true);
+      if (p.phone.replace(/\D/g,'').length < 9) return toast('מלא מספר טלפון תקין', true);
+      closeSheet(); await act('book', p, 'התור נקבע ל-' + x.time + ' ✓');
+    };
+    return;
+  }
+  // תור של הורה אחר
+  if (!mine) return toast('השעה תפוסה. בחר שעה פנויה', true);
+  if (!x.inApp){ sheet('<h3>' + x.time + ' – ' + esc(x.child) + '</h3><p class="muted">ההורה הזה נרשם דרך המורה, ולכן אי אפשר לשלוח לו בקשה מכאן. לבקשת החלפה פנה למורה.</p><button class="btn sec full" onclick="closeSheet()">סגור</button>'); return; }
+  const sh = sheet('<h3>בקשת החלפה</h3><p>להחליף את התור שלך <b>' + mine.time + '</b> בתור של <b>' + esc(x.child) + '</b> (' + esc(x.parent) + ') בשעה <b>' + x.time + '</b>?</p>' +
+    '<p class="muted">ההורה יקבל את הבקשה באפליקציה' + (x.wa ? ' ותוכל לשלוח לו גם הודעת וואטסאפ' : '') + '. אם יאשר – המורה יבצע את ההחלפה.</p>' +
+    '<div class="row-btns"><button class="btn" id="rSend" style="flex:1">שלח בקשת החלפה</button><button class="btn sec" onclick="closeSheet()">ביטול</button></div>');
+  sh.querySelector('#rSend').onclick = async () => {
+    closeSheet();
+    const r = await act('request', { targetSlot:id }, 'הבקשה נשלחה');
+    if (r && r.ok && x.wa){
+      const req = V.requests.find(q => q.id === (r.extra||{}).reqId);
+      if (req){ const s2 = sheet('<h3>הבקשה נשלחה ✓</h3><p>רוצה לשלוח ל' + esc(x.parent) + ' גם הודעה בוואטסאפ כדי שיראה מהר?</p><div class="row-btns"><button class="btn wa" id="w1" style="flex:1">שלח בוואטסאפ</button><button class="btn sec" onclick="closeSheet()">לא עכשיו</button></div>'); s2.querySelector('#w1').onclick = () => { closeSheet(); sendSwapWa(req); }; }
+    }
+  };
+}
+
+// ================= דף מורה =================
+function renderNoAccess(){
+  app.innerHTML = '<div class="card"><h2>אין לך הרשאה לנהל את יום ההורים הזה</h2><p class="muted">רק המורה שפתח אותו יכול לנהל אותו.</p><button class="btn sec" id="nH">לימי ההורים שלי</button></div>';
+  nH.onclick = () => { location.hash = ''; };
+}
+
+function settingsHTML(){
+  const s = V.settings, open = !s.date;
+  const chips = (id, vals, cur, suf) => '<div class="chips" data-for="' + id + '">' + vals.map(v => '<button type="button" class="chip' + (+cur===v?' on':'') + '" data-v="' + v + '">' + (v===0 && suf==='gap' ? 'בלי' : v + ' דק\'') + '</button>').join('') + '</div><input type="hidden" id="' + id + '" value="' + esc(cur) + '">';
+  return '<details class="card noprint"' + (open ? ' open' : '') + '><summary>⚙️ הגדרות יום ההורים</summary>' +
+    '<label>תאריך</label><button type="button" class="pick" id="pDate">📅 <span>' + (s.date ? esc(fmtDate(s.date)) : 'בחר תאריך') + '</span></button><input type="hidden" id="sDate" value="' + esc(s.date) + '">' +
+    '<div class="grid2"><div><label>שם הכיתה</label><input id="sClass" value="' + esc(s.className) + '" placeholder="למשל: ה\'"></div>' +
+    '<div><label>מספר הכיתה</label><input id="sClassNum" value="' + esc(s.classNum||'') + '" placeholder="למשל: 2"></div></div>' +
+    '<label>מקום המפגש</label><input id="sLoc" value="' + esc(s.location) + '" placeholder="למשל: כיתה ה\'2 / אולם הרצאות / חדר מורים">' +
+    '<div class="grid2"><div><label>משעה</label><button type="button" class="pick time" id="pStart">' + esc(s.start) + '</button><input type="hidden" id="sStart" value="' + esc(s.start) + '"></div>' +
+    '<div><label>עד שעה</label><button type="button" class="pick time" id="pEnd">' + esc(s.end) + '</button><input type="hidden" id="sEnd" value="' + esc(s.end) + '"></div></div>' +
+    '<label>אורך כל פגישה</label>' + chips('sDur', [5,10,15,20,25,30], s.duration) +
+    '<label>הפסקה בין פגישות</label>' + chips('sGap', [0,5,10,15], s.gap||0, 'gap') +
+    '<label>סוגי פגישה מותרים</label>' +
+    '<label class="chk"><input type="checkbox" id="sF"' + (s.allowFrontal?' checked':'') + '> 🏫 פרונטלית</label>' +
+    '<label class="chk"><input type="checkbox" id="sP"' + (s.allowPhone?' checked':'') + '> 📞 טלפונית</label>' +
+    '<p class="muted" id="sPreview"></p>' +
+    '<button class="btn full" id="sSave">שמור ועדכן שעות</button></details>';
+}
+function previewCount(){
+  const el = document.getElementById('sPreview'); if (!el) return;
+  const t = phTimes({ start:sStart.value, end:sEnd.value, duration:sDur.value, gap:sGap.value });
+  el.textContent = t.length ? 'ייווצרו ' + t.length + ' תורים: ' + t[0] + ' עד ' + t[t.length-1] + '.' : 'בטווח הזה לא נכנסת אף פגישה.';
+}
+function bindSettings(){
+  pDate.onclick = () => calendarPicker(sDate.value, v => { sDate.value = v; pDate.querySelector('span').textContent = fmtDate(v); });
+  pStart.onclick = () => timePicker('משעה', sStart.value, v => { sStart.value = v; pStart.textContent = v; previewCount(); });
+  pEnd.onclick = () => timePicker('עד שעה', sEnd.value, v => { sEnd.value = v; pEnd.textContent = v; previewCount(); });
+  app.querySelectorAll('.chips').forEach(c => c.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    c.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); b.classList.add('on');
+    document.getElementById(c.dataset.for).value = b.dataset.v; previewCount();
+  }));
+  previewCount();
+}
+
+// ---------- לוח שנה ----------
+function calendarPicker(cur, onPick){
+  const today = new Date(); today.setHours(0,0,0,0);
+  let base = cur ? new Date(cur + 'T12:00:00') : new Date();
+  let y = base.getFullYear(), m = base.getMonth();
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  const draw = () => {
+    const first = new Date(y, m, 1), days = new Date(y, m+1, 0).getDate();
+    let cells = '';
+    for (let i = 0; i < first.getDay(); i++) cells += '<span></span>';
+    for (let d = 1; d <= days; d++){
+      const dt = new Date(y, m, d), v = iso(dt), past = dt < today;
+      cells += '<button type="button" class="day' + (v===cur?' on':'') + (v===iso(today)?' today':'') + (dt.getDay()===6?' sat':'') + '"' + (past?' disabled':'') + ' data-d="' + v + '">' + d + '</button>';
+    }
+    const title = first.toLocaleDateString('he-IL', { month:'long', year:'numeric' });
+    const sh = sheet('<div class="cal-head"><button type="button" class="btn sec sm" id="cPrev">›</button><h3>' + esc(title) + '</h3><button type="button" class="btn sec sm" id="cNext">‹</button></div>' +
+      '<div class="cal">' + ['א','ב','ג','ד','ה','ו','ש'].map(x => '<b>' + x + '</b>').join('') + cells + '</div>' +
+      '<button class="btn ghost full" onclick="closeSheet()">ביטול</button>');
+    sh.querySelector('#cPrev').onclick = () => { m--; if (m < 0){ m = 11; y--; } draw(); };
+    sh.querySelector('#cNext').onclick = () => { m++; if (m > 11){ m = 0; y++; } draw(); };
+    sh.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { closeSheet(); onPick(b.dataset.d); });
+  };
+  draw();
+}
+// ---------- בוחר שעה ----------
+function timePicker(title, cur, onPick){
+  let [h, mi] = (cur || '16:00').split(':');
+  const draw = () => {
+    const hours = []; for (let i = 7; i <= 22; i++) hours.push(String(i).padStart(2,'0'));
+    const mins = []; for (let i = 0; i < 60; i += 5) mins.push(String(i).padStart(2,'0'));
+    const sh = sheet('<h3>' + esc(title) + '</h3><div class="tp-big">' + h + ':' + mi + '</div>' +
+      '<label>שעה</label><div class="tp-grid">' + hours.map(x => '<button type="button" class="chip' + (x===h?' on':'') + '" data-h="' + x + '">' + x + '</button>').join('') + '</div>' +
+      '<label>דקות</label><div class="tp-grid">' + mins.map(x => '<button type="button" class="chip' + (x===mi?' on':'') + '" data-m="' + x + '">' + x + '</button>').join('') + '</div>' +
+      '<div class="row-btns" style="margin-top:14px"><button class="btn" id="tpOk" style="flex:1">אישור</button><button class="btn sec" onclick="closeSheet()">ביטול</button></div>');
+    sh.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { h = b.dataset.h; draw(); });
+    sh.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mi = b.dataset.m; draw(); });
+    sh.querySelector('#tpOk').onclick = () => { closeSheet(); onPick(h + ':' + mi); };
+  };
+  draw();
+}
+
+// ---------- גיבוי לאקסל ----------
+function loadScript(src){ return new Promise((ok, bad) => { if (window.XLSX) return ok(); const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); }); }
+async function saveFile(name, bytes){
+  if (window.claude && window.claude.use){
+    try {
+      const d = await window.claude.use('downloads');
+      if (d){ await d.save({ filename:name, data: bytes }); return true; }
+    } catch(e){
+      if (e && e.code === 'declined') return false;
+      if (e && e.code === 'host_unavailable'){ toast('כאן אי אפשר לשמור קבצים. פתח את הקישור בדפדפן', true); return false; }
+    }
+  }
+  const blob = new Blob([bytes], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return true;
+}
+async function exportExcel(){
+  try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); }
+  catch(e){ return toast('לא הצלחתי לטעון את רכיב האקסל. בדוק חיבור לאינטרנט', true); }
+  const s = V.settings;
+  const typeTxt = t => t==='phone' ? 'טלפונית' : (t==='frontal' ? 'פרונטלית' : '');
+  const rows = [
+    ['יום הורים'], ['תאריך', fmtDate(s.date)], ['כיתה', phClassLabel(s)], ['מקום המפגש', s.location], ['מורה', s.teacher], [],
+    ['שעה','שם הילד','שם ההורה','סוג פגישה','טלפון','הערה']
+  ];
+  V.slots.forEach(x => rows.push([x.time, x.child, x.parent, typeTxt(x.type), x.phone || '', x.blocked ? 'הפסקה' : (x.booked ? '' : 'פנוי')]));
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:8},{wch:18},{wch:18},{wch:12},{wch:14},{wch:10}];
+  const st = { 'pending':'ממתין להורה', 'accepted':'שני ההורים אישרו', 'declined':'נדחה', 'done':'בוצע', 'cancelled':'בוטל' };
+  const rq = [['מבקש','שעה','מתבקש','שעה','סטטוס','נוצר']];
+  V.requests.forEach(r => rq.push([r.fromParent + ' (' + r.fromChild + ')', r.fromTime, r.toParent + ' (' + r.toChild + ')', r.toTime, st[r.status] || r.status, new Date(r.created).toLocaleString('he-IL')]));
+  const ws2 = XLSX.utils.aoa_to_sheet(rq); ws2['!cols'] = [{wch:24},{wch:8},{wch:24},{wch:8},{wch:16},{wch:18}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'תורים');
+  XLSX.utils.book_append_sheet(wb, ws2, 'בקשות החלפה');
+  wb.Workbook = { Views: [{ RTL: true }] };
+  const out = XLSX.write(wb, { bookType:'xlsx', type:'array' });
+  const name = 'יום הורים ' + (phClassLabel(s) || '') + ' ' + (s.date || '') + '.xlsx';
+  if (await saveFile(name.replace(/\s+/g,' ').replace(/['"\/\\]/g,'').trim(), new Uint8Array(out))) toast('קובץ הגיבוי נשמר');
+}
+function doPrint(){
+  let ok = true;
+  try { window.print(); } catch(e){ ok = false; }
+  if (window.self !== window.top) toast('בתצוגה המקדימה ההדפסה חסומה. באתר האמיתי זה יעבוד. בינתיים אפשר להדפיס את קובץ האקסל', true);
+}
+
+function teacherRequestsHTML(){
+  const rs = V.requests.filter(r => r.status==='accepted' || r.status==='pending');
+  if (!rs.length) return '';
+  return '<div class="card noprint"><h2>🔁 בקשות החלפה</h2>' + rs.map(r =>
+    '<div class="req' + (r.status==='accepted' ? ' accepted' : '') + '"><div><b>' + esc(r.fromTime) + '</b> ' + esc(r.fromChild) + ' (' + esc(r.fromParent) + ') ⇄ <b>' + esc(r.toTime) + '</b> ' + esc(r.toChild) + ' (' + esc(r.toParent) + ')</div>' +
+    '<div style="margin-top:4px">' + (r.status==='accepted' ? '<span class="badge ok">שני ההורים הסכימו</span>' : '<span class="badge warn">ממתין לאישור ' + esc(r.toParent) + '</span>') + '</div>' +
+    (r.status==='accepted' ? '<button class="btn ok sm" style="margin-top:8px" data-exec="' + r.id + '">בצע החלפה</button>' : '') + '</div>'
+  ).join('') + '</div>';
+}
+
+function renderTeacher(){
+  if (!getSession()) return renderAuth(location.hash.slice(1));
+  if (!V || !V.teacher) return renderNoAccess();
+  const s = V.settings;
+  const tabs = '<div class="tabs noprint"><button class="tab' + (tTab==='manage'?' on':'') + '" data-tab="manage">ניהול</button><button class="tab' + (tTab==='preview'?' on':'') + '" data-tab="preview">👀 תצוגת הורים</button></div>';
+  if (tTab === 'preview'){
+    app.innerHTML = tabs + '<div class="card noprint" style="background:var(--pri2)">כך ההורים רואים את הדף עכשיו (תצוגה בלבד).</div>' + heroHTML() + (V.slots.length && s.date ? parentTableHTML(true) : '<div class="card">המורה עוד לא פתח את ההרשמה ליום ההורים.</div>');
+    app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tTab = b.dataset.tab; render(); window.scrollTo(0,0); });
+    return;
+  }
+  const booked = V.slots.filter(x => x.booked).length, free = V.slots.filter(x => !x.booked && !x.blocked).length;
+  let h = tabs + heroHTML() + demoBar() + settingsHTML() +
+    '<div class="card noprint"><div class="row-btns" style="justify-content:space-between;align-items:center"><div><b>' + booked + '</b> נקבעו · <b>' + free + '</b> פנויים</div>' +
+    '<span class="badge ' + (s.open ? 'ok' : 'bad') + '">' + (s.open ? 'הרשמה פתוחה' : 'הרשמה סגורה') + '</span></div>' +
+    '<div class="row-btns" style="margin-top:10px"><button class="btn wa sm" id="tShare">שלח קישור להורים</button><button class="btn sec sm" id="tCopy">העתק קישור</button>' +
+    '<button class="btn sec sm" id="tOpen">' + (s.open ? 'סגור הרשמה' : 'פתח הרשמה') + '</button><button class="btn sec sm" id="tPrint">🖨️ הדפס</button><button class="btn sec sm" id="tXls">📊 גיבוי לאקסל</button><button class="btn sm" id="tNew">📅 יום הורים חדש</button></div></div>' +
+    teacherRequestsHTML();
+  if (swapPick) h += '<div class="card noprint" style="background:var(--pri2)">בחר את השורה השנייה להחלפה עם <b>' + esc(slotById(swapPick).time) + '</b> <button class="btn ghost sm" id="swapCancel">ביטול</button></div>';
+  h += '<div class="card actions" style="padding:0;overflow:hidden"><table><thead><tr><th>שעה</th><th>שם הילד</th><th>שם ההורה</th><th>סוג פגישה</th><th class="noprint"></th></tr></thead><tbody>' +
+    V.slots.map(x => {
+      const cls = (x.blocked ? 'blocked' : '') + (swapPick === x.id ? ' sel' : '');
+      const body = x.blocked ? '<td colspan="3">חסום / הפסקה</td>'
+        : !x.booked ? '<td colspan="3" class="muted">פנוי</td>'
+        : '<td>' + esc(x.child) + '</td><td>' + esc(x.parent) + (x.phone ? '<div class="muted" dir="ltr" style="text-align:right">' + esc(x.phone) + '</div>' : '') + '</td><td class="typ">' + typeLabel(x.type) + '</td>';
+      return '<tr class="row ' + cls + '" data-t="' + x.id + '"><td class="time">' + x.time + '</td>' + body + '<td class="noprint"><button class="dots" data-menu="' + x.id + '">⋯</button></td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<div class="foot noprint"><button class="btn ghost" id="tHome">ימי ההורים שלי</button> <button class="btn ghost" id="tLogout">יציאה</button> <button class="btn ghost" style="color:var(--bad)" id="tReset">איפוס יום ההורים</button></div>';
+  app.innerHTML = h;
+  bindDemo();
+
+  bindSettings();
+  sSave.onclick = () => saveSettings(false);
+  tShare.onclick = () => {
+    const msg = 'הורים יקרים, נפתחה ההרשמה ליום ההורים' + (phClassLabel(s) ? ' של כיתה ' + phClassLabel(s) : '') + (s.date ? ' ב' + fmtDate(s.date) : '') +
+      (s.location ? '\nמקום: ' + s.location : '') + '.\nלקביעת תור:\n' + parentLink();
+    openUrl('https://wa.me/?text=' + encodeURIComponent(msg));
+  };
+  tCopy.onclick = async () => { try { await navigator.clipboard.writeText(parentLink()); toast('הקישור הועתק'); } catch(e){ sheet('<h3>קישור להורים</h3><input value="' + esc(parentLink()) + '" onclick="this.select()"><button class="btn sec full" style="margin-top:10px" onclick="closeSheet()">סגור</button>'); } };
+  tOpen.onclick = () => act('setOpen', { open: !s.open }, s.open ? 'ההרשמה נסגרה' : 'ההרשמה נפתחה');
+  tPrint.onclick = doPrint;
+  tXls.onclick = exportExcel;
+  tNew.onclick = async () => {
+    if (!await ask('לפתוח יום הורים חדש? ייווצר קישור חדש להורים. הכיתה, המקום והשעות יועתקו, והתאריך והטבלה יתחילו ריקים. יום ההורים הנוכחי יישאר ברשימה שלך.', 'כן, פתח חדש')) return;
+    const c = Object.assign({}, s); delete c.date;
+    busy = true; const r = await api('createEvent', { className:s.className, classNum:s.classNum, copy:c }); busy = false;
+    if (!r.ok) return toast(r.error, true);
+    createdSheet(r.extra.event);
+  };
+  tLogout.onclick = logout;
+  tHome.onclick = () => { location.hash = ''; };
+  tReset.onclick = async () => { if (await ask('למחוק את כל התורים והבקשות? (ההגדרות יישמרו)', 'כן, למחוק הכל', true)) act('reset', {}, 'יום ההורים אופס'); };
+  const sc = document.getElementById('swapCancel'); if (sc) sc.onclick = () => { swapPick = null; render(); };
+  app.querySelectorAll('[data-exec]').forEach(b => b.onclick = () => act('execute', { reqId:b.dataset.exec }, 'ההחלפה בוצעה ✓'));
+  app.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); teacherMenu(b.dataset.menu); });
+  app.querySelectorAll('tr[data-t]').forEach(tr => tr.onclick = () => {
+    if (swapPick){ const a = swapPick; swapPick = null; if (a === tr.dataset.t) return render(); act('swap', { a, b: tr.dataset.t }, 'השורות הוחלפו ✓'); }
+    else teacherMenu(tr.dataset.t);
+  });
+}
+
+async function saveSettings(force){
+  const p = { settings: { date:sDate.value, className:sClass.value, location:sLoc.value,
+    classNum:sClassNum.value, start:sStart.value, end:sEnd.value, duration:sDur.value, gap:sGap.value, allowFrontal:sF.checked, allowPhone:sP.checked }, force };
+  busy = true; const r = await api('saveSettings', p); busy = false;
+  if (!r.ok && r.needForce){ if (await ask(r.error + '. להמשיך? התורים האלה יימחקו.', 'המשך', true)) return saveSettings(true); return; }
+  if (!r.ok) return toast(r.error, true);
+  toast('ההגדרות נשמרו'); render();
+}
+
+function teacherMenu(id){
+  const x = slotById(id), s = V.settings; if (!x) return;
+  let h = '<h3>' + x.time + (x.booked ? ' – ' + esc(x.child) : '') + '</h3>';
+  if (x.booked) h += '<p class="muted">' + esc(x.parent) + (x.phone ? ' · <span dir="ltr">' + esc(x.phone) + '</span>' : '') + ' · ' + typeLabel(x.type) + '</p>';
+  h += '<div style="display:grid;gap:8px;margin-top:10px">' +
+    '<button class="btn sec" data-a="edit">✏️ ' + (x.booked ? 'עריכת פרטים' : 'רישום הורה ידני') + '</button>' +
+    '<button class="btn sec" data-a="swap">🔁 החלף מקום עם שורה אחרת</button>' +
+    (x.booked && x.phone ? '<button class="btn wa" data-a="remind">💬 תזכורת בוואטסאפ</button><a class="btn sec" style="text-align:center;text-decoration:none" href="tel:' + esc(x.phone.replace(/[^\d+]/g,'')) + '">📞 התקשר</a>' : '') +
+    (!x.booked ? '<button class="btn sec" data-a="block">' + (x.blocked ? '🔓 בטל חסימה' : '⛔ חסום שעה (הפסקה)') + '</button>' : '') +
+    (x.booked ? '<button class="btn bad" data-a="clear">🗑️ פנה את השעה</button>' : '') +
+    '<button class="btn ghost" onclick="closeSheet()">סגור</button></div>';
+  const sh = sheet(h);
+  sh.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+    const a = b.dataset.a;
+    if (a === 'swap'){ closeSheet(); swapPick = id; render(); toast('עכשיו לחץ על השורה השנייה'); }
+    if (a === 'block'){ closeSheet(); act('block', { slotId:id }); }
+    if (a === 'clear'){ closeSheet(); if (await ask('לפנות את השעה ' + x.time + '?', 'כן, לפנות', true)) act('clear', { slotId:id }, 'השעה פונתה'); }
+    if (a === 'remind'){
+      const msg = 'שלום ' + x.parent + ', תזכורת: נקבעה לך פגישה ביום ההורים' + (s.date ? ' ב' + fmtDate(s.date) : '') + ' בשעה ' + x.time +
+        (x.type === 'phone' ? ' (פגישה טלפונית – אתקשר אליך).' : (s.location ? ' ב' + s.location + '.' : '.')) + (s.teacher ? '\n' + s.teacher : '');
+      openUrl(waLink(x.phone, msg));
+    }
+    if (a === 'edit'){
+      const e = sheet('<h3>' + x.time + '</h3><label>שם הילד/ה</label><input id="eC" value="' + esc(x.child) + '"><label>שם ההורה</label><input id="eP" value="' + esc(x.parent) + '">' +
+        '<label>טלפון</label><input id="eT" type="tel" value="' + esc(x.phone||'') + '"><label>סוג פגישה</label><select id="eY"><option value="frontal">🏫 פרונטלית</option><option value="phone"' + (x.type==='phone'?' selected':'') + '>📞 טלפונית</option></select>' +
+        '<div class="row-btns" style="margin-top:12px"><button class="btn" id="eS" style="flex:1">שמור</button><button class="btn sec" onclick="closeSheet()">ביטול</button></div>');
+      e.querySelector('#eS').onclick = () => { const p = { slotId:id, child:eC.value, parent:eP.value, phone:eT.value, type:eY.value }; closeSheet(); act('edit', p, 'נשמר'); };
+    }
+  });
+}
+
+// ================= אפליקציית המורה: כניסה, הרשמה, בית =================
+async function logout(){ await api('logout'); setSession(''); ME = null; location.hash = ''; load(); }
+const lastName = () => lsGet('ph_last_teacher') || '';
+
+function renderAuth(returnTo, mode){
+  const bioHere = BIO_OK && lsGet('ph_bio_' + phNameKey(lastName())) === '1';
+  mode = mode || (lastName() ? 'login' : 'register');
+  let h = '<div class="card hero"><h1>' + esc(APP_NAME) + '</h1><div class="meta" style="display:block">קביעת פגישות ליום הורים: ההורים נרשמים דרך קישור, יכולים לבקש החלפות זה מזה, והמורה מנהל הכול ממקום אחד.</div></div>' +
+    '<div class="tabs"><button class="tab' + (mode==='login'?' on':'') + '" data-m="login">כניסה</button><button class="tab' + (mode==='register'?' on':'') + '" data-m="register">הרשמה למורה חדש</button></div><div class="card">';
+  if (mode === 'login'){
+    h += (bioHere ? '<button class="btn full" id="aBio" style="margin-bottom:6px">👆 כניסה עם טביעת אצבע</button><p class="muted" style="text-align:center;margin:4px 0">או עם קוד:</p>' : '') +
+      '<label>שם המורה</label><input id="aName" value="' + esc(lastName()) + '" autocomplete="username">' +
+      '<label>קוד</label><input id="aPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password">' +
+      '<button class="btn ' + (bioHere ? 'sec ' : '') + 'full" id="aGo" style="margin-top:12px">כניסה</button>' +
+      (DEMO ? '<p class="muted">להדגמה: שם <b>רונית כהן</b>, קוד <b>1234</b></p>' : '') +
+      '<p class="muted">שכחת את הקוד? ' + (SUPPORT_TEXT ? esc(SUPPORT_TEXT) : 'פנה למי ששלח לך את האפליקציה') + '</p>';
+  } else {
+    h += '<label>השם שלך (כך ההורים יראו אותו)</label><input id="rName" placeholder="למשל: רונית כהן" autocomplete="name">' +
+      '<div class="grid2"><div><label>בחר קוד (4–8 ספרות)</label><input id="rP1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div><div><label>שוב את הקוד</label><input id="rP2" type="password" inputmode="numeric" maxlength="8"></div></div>' +
+      '<p class="muted">עם השם והקוד תיכנס בכל פעם. אחרי ההרשמה תוכל גם להפעיל כניסה עם טביעת אצבע.</p>' +
+      '<button class="btn full" id="rGo">הרשמה</button>';
+  }
+  h += '</div>';
+  if (DEMO) h += '<div class="card demo"><b>מצב הדגמה</b> – הכול נשמר רק במכשיר הזה.<div class="row-btns" style="margin-top:8px"><button class="btn sec sm" id="dP">צפה בדף הורים לדוגמה</button></div></div>';
+  app.innerHTML = h;
+  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => renderAuth(returnTo, b.dataset.m));
+  if (DEMO) dP.onclick = () => { location.hash = DEMO_ID; };
+  const done = async r => {
+    if (!r.ok) return toast(r.error, true);
+    lsSet('ph_last_teacher', r.me.name);
+    if (returnTo && /-manage$/.test(returnTo)){ location.hash = returnTo; await load(); }
+    else { location.hash = ''; renderHome(); }
+    if (r.firstTime && BIO_OK) offerBio();
+  };
+  if (mode === 'login'){
+    aGo.onclick = async () => {
+      if (!aName.value.trim() || !aPin.value.trim()) return toast('מלא שם וקוד', true);
+      aGo.disabled = true; const r = await api('login', { name:aName.value, pin:aPin.value.trim() }); aGo.disabled = false;
+      done(r);
+    };
+    aPin.onkeydown = e => { if (e.key === 'Enter') aGo.click(); };
+    const b = document.getElementById('aBio'); if (b) b.onclick = async () => done(await bioLogin(aName.value || lastName()));
+  } else {
+    rGo.onclick = async () => {
+      const n = rName.value.trim(), a = rP1.value.trim();
+      if (n.length < 2) return toast('מלא את שמך', true);
+      if (!/^\d{4,8}$/.test(a)) return toast('הקוד צריך להיות 4 עד 8 ספרות', true);
+      if (a !== rP2.value.trim()) return toast('הקודים לא זהים', true);
+      rGo.disabled = true; const r = await api('register', { name:n, newPin:a }); rGo.disabled = false;
+      if (r.ok) r.firstTime = true;
+      done(r);
+    };
+  }
+}
+
+// ---------- טביעת אצבע ----------
+async function bioLogin(name){
+  if (!name.trim()) return { ok:false, error:'מלא שם מורה' };
+  const b = await api('bioBegin', { name });
+  if (!b.ok) return b;
+  try {
+    const a = await navigator.credentials.get({ publicKey: { challenge: phUnb64(b.challenge), rpId: location.hostname, timeout: 60000, userVerification:'required',
+      allowCredentials: b.allow.map(id => ({ type:'public-key', id: phUnb64(id) })) } });
+    return await api('bioFinish', { name, credId: phB64(a.rawId), authenticatorData: phB64(a.response.authenticatorData),
+      clientDataJSON: phB64(a.response.clientDataJSON), signature: phB64(a.response.signature) });
+  } catch(e){ return { ok:false, error:'טביעת האצבע בוטלה או לא נקלטה. אפשר להיכנס עם קוד' }; }
+}
+async function bioEnable(){
+  const b = await api('bioRegBegin'); if (!b.ok) return toast(b.error, true);
+  try {
+    const c = await navigator.credentials.create({ publicKey: {
+      challenge: phUnb64(b.challenge), rp: { name: APP_NAME, id: location.hostname },
+      user: { id: phUnb64(b.userId), name: b.name, displayName: b.name },
+      pubKeyCredParams: [{ type:'public-key', alg:-7 }, { type:'public-key', alg:-257 }],
+      authenticatorSelection: { authenticatorAttachment:'platform', userVerification:'required', residentKey:'preferred' },
+      excludeCredentials: (b.exclude||[]).map(id => ({ type:'public-key', id: phUnb64(id) })), timeout: 60000, attestation:'none' } });
+    const pk = c.response.getPublicKey && c.response.getPublicKey();
+    if (!pk) return toast('המכשיר הזה לא תומך בכניסה עם טביעת אצבע', true);
+    const r = await api('bioRegFinish', { credId: phB64(c.rawId), publicKey: phB64(pk), alg: c.response.getPublicKeyAlgorithm(), clientDataJSON: phB64(c.response.clientDataJSON) });
+    if (!r.ok) return toast(r.error, true);
+    lsSet('ph_bio_' + phNameKey(ME.name), '1'); lsSet('ph_bio_cred_' + phNameKey(ME.name), phB64(c.rawId));
+    toast('טביעת אצבע הופעלה ✓'); renderHome();
+  } catch(e){ toast('ההפעלה בוטלה', true); }
+}
+async function bioDisable(){
+  const k = phNameKey(ME.name);
+  const r = await api('bioRemove', { credId: lsGet('ph_bio_cred_' + k) || '' });
+  if (!r.ok) return toast(r.error, true);
+  lsDel('ph_bio_' + k); lsDel('ph_bio_cred_' + k); toast('טביעת אצבע כובתה במכשיר הזה'); renderHome();
+}
+function offerBio(){
+  const sh = sheet('<h3>👆 להפעיל כניסה עם טביעת אצבע?</h3><p>בפעם הבאה תוכל להיכנס עם האצבע במקום להקליד קוד. הקוד ימשיך לעבוד כרגיל.</p><div class="row-btns"><button class="btn" id="ob1" style="flex:1">כן, הפעל</button><button class="btn sec" onclick="closeSheet()">לא עכשיו</button></div>');
+  sh.querySelector('#ob1').onclick = () => { closeSheet(); bioEnable(); };
+}
+
+// ---------- מסך הבית של המורה ----------
+function renderHome(){
+  if (!ME) return renderAuth();
+  const bioHere = lsGet('ph_bio_' + phNameKey(ME.name)) === '1';
+  let h = '<div class="card hero"><h1>שלום, ' + esc(ME.name) + '</h1><div class="meta">' + esc(APP_NAME) + '</div></div>' + (DEMO ? demoBarHome() : '') +
+    '<button class="btn full" id="hNew" style="margin-bottom:12px;padding:14px">＋ פתיחת יום הורים חדש</button>' +
+    '<div class="card"><h2>ימי ההורים שלי</h2>';
+  if (!ME.events.length) h += '<p class="muted">עוד אין ימי הורים. לחץ על "פתיחת יום הורים חדש".</p>';
+  h += ME.events.map(e => '<div class="evrow"><div class="evinfo"><b>' + (e.className ? 'כיתה ' + esc(e.className) : 'ללא כיתה') + '</b><div class="muted">' +
+      (e.date ? esc(fmtDate(e.date)) : 'עוד לא נקבע תאריך') + ' · ' + e.booked + '/' + e.total + ' תורים</div></div>' +
+      '<div class="row-btns"><button class="btn sm" data-man="' + e.id + '">ניהול</button><button class="btn sec sm" data-link="' + e.id + '">קישור להורים</button></div></div>').join('');
+  h += '</div><div class="card"><h2>🔒 אבטחה</h2>' +
+    (BIO_OK ? '<div class="evrow"><div class="evinfo"><b>כניסה עם טביעת אצבע</b><div class="muted">' + (bioHere ? 'מופעלת במכשיר הזה' : 'כבויה') + '</div></div><button class="btn ' + (bioHere ? 'sec' : '') + ' sm" id="hBio">' + (bioHere ? 'כבה' : 'הפעל') + '</button></div>'
+      : '<p class="muted">כניסה עם טביעת אצבע זמינה באתר עצמו, בטלפון שתומך בזה.</p>') +
+    '<div class="evrow"><div class="evinfo"><b>קוד כניסה</b><div class="muted">4 עד 8 ספרות</div></div><button class="btn sec sm" id="hPin">שינוי קוד</button></div></div>' +
+    '<div class="foot"><button class="btn ghost" id="hOut">יציאה</button></div>';
+  app.innerHTML = h;
+  if (DEMO) bindDemoHome();
+  app.querySelectorAll('[data-man]').forEach(b => b.onclick = () => { tTab = 'manage'; location.hash = b.dataset.man + '-manage'; });
+  app.querySelectorAll('[data-link]').forEach(b => b.onclick = () => createdSheet(b.dataset.link, true));
+  hOut.onclick = logout;
+  const hb = document.getElementById('hBio'); if (hb) hb.onclick = () => bioHere ? bioDisable() : bioEnable();
+  hNew.onclick = () => {
+    const last = ME.events[0];
+    const sh = sheet('<h3>יום הורים חדש</h3><div class="grid2"><div><label>שם הכיתה</label><input id="nC" placeholder="למשל: ה\'"></div><div><label>מספר הכיתה</label><input id="nN" placeholder="למשל: 2"></div></div>' +
+      '<p class="muted">את התאריך, השעות והמקום תגדיר במסך הבא.' + (last ? ' ההגדרות יועתקו מיום ההורים האחרון שלך.' : '') + '</p>' +
+      '<div class="row-btns"><button class="btn" id="nGo" style="flex:1">צור</button><button class="btn sec" onclick="closeSheet()">ביטול</button></div>');
+    sh.querySelector('#nGo').onclick = async () => {
+      let copy = null;
+      if (last){ const r0 = await api('get', { event:last.id }); if (r0.ok) { copy = Object.assign({}, r0.view.settings); delete copy.date; } }
+      const r = await api('createEvent', { className:nC.value.trim(), classNum:nN.value.trim(), copy });
+      if (!r.ok) return toast(r.error, true);
+      closeSheet(); createdSheet(r.extra.event);
+    };
+  };
+  hPin.onclick = () => {
+    const sh = sheet('<h3>שינוי קוד</h3><label>הקוד הנוכחי</label><input id="np0" type="password" inputmode="numeric" maxlength="8"><label>קוד חדש (4 עד 8 ספרות)</label><input id="np1" type="password" inputmode="numeric" maxlength="8"><label>שוב את הקוד החדש</label><input id="np2" type="password" inputmode="numeric" maxlength="8"><div class="row-btns" style="margin-top:12px"><button class="btn" id="npOk" style="flex:1">שמור</button><button class="btn sec" onclick="closeSheet()">ביטול</button></div>');
+    sh.querySelector('#npOk').onclick = async () => {
+      const a = np1.value.trim();
+      if (!/^\d{4,8}$/.test(a)) return toast('הקוד צריך להיות 4 עד 8 ספרות', true);
+      if (a !== np2.value.trim()) return toast('הקודים לא זהים', true);
+      const r = await api('changePin', { pin: np0.value.trim(), newPin:a });
+      if (!r.ok) return toast(r.error, true);
+      closeSheet(); toast('הקוד הוחלף');
+    };
+  };
+}
+function demoBarHome(){ return '<div class="card demo"><b>מצב הדגמה</b> – הכול נשמר רק במכשיר הזה. כדי לראות מה ההורים רואים, לחץ "קישור להורים" ואז "פתח את דף ההורים".<div class="row-btns" style="margin-top:8px"><button class="btn sec sm" id="demoPar">פתח דף הורים לדוגמה</button><button class="btn sec sm" id="demoReset2">איפוס הדגמה</button></div></div>'; }
+function bindDemoHome(){ demoPar.onclick = () => { location.hash = (ME.events[0] && ME.events[0].id) || DEMO_ID; }; demoReset2.onclick = async () => { try { Object.keys(localStorage).filter(k => k.startsWith('phd:')).forEach(k => localStorage.removeItem(k)); } catch(e){} setSession(''); ME = null; load(); toast('ההדגמה אופסה'); }; }
+
+function createdSheet(id, existing){
+  const pl = parentLink(id);
+  const sh = sheet('<h3>' + (existing ? 'קישור להורים' : 'יום ההורים נוצר ✓') + '</h3>' +
+    '<label>את הקישור הזה שולחים להורים (למשל לקבוצת הכיתה)</label><input value="' + esc(pl) + '" readonly onclick="this.select()">' +
+    '<div style="display:grid;gap:8px;margin-top:10px"><button class="btn sec" id="csCopy">העתק קישור</button><button class="btn sec" id="csOpen">👀 פתח את דף ההורים</button>' +
+    (existing ? '' : '<button class="btn" id="goSet">המשך להגדרות (תאריך, שעות, מקום)</button>') +
+    '<button class="btn ghost" onclick="closeSheet()">סגור</button></div>');
+  sh.querySelector('#csCopy').onclick = async () => { try { await navigator.clipboard.writeText(pl); toast('הקישור הועתק'); } catch(e){ toast('סמן את הקישור והעתק ידנית', true); } };
+  sh.querySelector('#csOpen').onclick = () => { closeSheet(); location.hash = id; };
+  const g = sh.querySelector('#goSet'); if (g) g.onclick = () => { closeSheet(); tTab = 'manage'; location.hash = id + '-manage'; };
+}
+
+// ---------- ניתוב ורענון ----------
+function render(){
+  if (!EVENT) return renderHome();
+  if (!V) return;
+  if (TEACHER) renderTeacher(); else renderParent();
+}
+function renderError(r){
+  app.innerHTML = '<div class="card"><h2>' + esc(r.error || 'שגיאה') + '</h2>' + (r.notFound ? '<button class="btn sec" id="eHome">לדף הפתיחה</button>' : '<button class="btn sec" id="eRetry">נסה שוב</button>') + '</div>';
+  const h = document.getElementById('eHome'); if (h) h.onclick = () => { location.hash = ''; };
+  const t = document.getElementById('eRetry'); if (t) t.onclick = load;
+}
+async function refresh(){
+  if (!EVENT || busy || document.querySelector('.sheet-bg') || document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName)) return;
+  const rev = V && V.rev, wasTeacher = V && V.teacher;
+  const r = await api('get');
+  if (r.ok && (r.view.rev !== rev || r.view.teacher !== wasTeacher)) render();
+}
+async function load(){
+  parseRoute(); V = null; swapPick = null; closeSheet();
+  if (!EVENT){
+    if (!getSession()) return renderAuth();
+    app.innerHTML = '<div class="card">טוען…</div>';
+    const r = await api('me');
+    if (!r.ok) return r.needLogin ? renderAuth() : renderError(r);
+    renderHome(); window.scrollTo(0,0); return;
+  }
+  if (TEACHER && !getSession()) return renderAuth(EVENT + '-manage', 'login');
+  app.innerHTML = '<div class="card">טוען…</div>';
+  const r = await api('get');
+  if (!r.ok){ if (r.needLogin) return renderAuth(EVENT + '-manage', 'login'); return renderError(r); }
+  render(); window.scrollTo(0,0);
+}
+window.addEventListener('hashchange', load);
+load();
+setInterval(refresh, DEMO ? 4000 : 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>
